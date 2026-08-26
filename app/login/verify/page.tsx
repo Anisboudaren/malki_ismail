@@ -8,6 +8,7 @@ import { t, type Locale } from "@/lib/i18n";
 import { verifyLoginCode } from "@/app/actions/auth";
 import { DocumentLocale } from "@/app/components/DocumentLocale";
 import { BusyLabel } from "@/app/components/ui/BusyLabel";
+import { BrandLogo } from "@/app/components/BrandLogo";
 
 const locale: Locale = "fr";
 
@@ -29,9 +30,7 @@ export default function VerifyPage({
       />
       <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-ink-line bg-ink-card p-8 shadow-[0_0_80px_rgb(var(--gold)/0.06)] md:p-10">
         <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold to-transparent" />
-        <p className="font-latin-display text-2xl font-semibold tracking-tightest">
-          Malki<span className="text-gold">.</span>
-        </p>
+        <BrandLogo variant="white" height={88} priority className="h-[5.5rem] w-auto" />
         <h1 className="mt-8 font-display text-3xl font-semibold tracking-tight">
           {t(dash.verify.title, locale)}
         </h1>

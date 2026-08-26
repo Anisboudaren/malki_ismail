@@ -11,12 +11,7 @@ enum Role {
   ADMIN
   TEACHER
   STUDENT
-}
-
-enum ApplicationStatus {
-  PENDING
-  APPROVED
-  REJECTED
+  CONFIRMATRICE
 }
 
 model User {
@@ -40,7 +35,6 @@ model User {
   enrollments          Enrollment[]
   coursesTaught        Course[]              @relation("TeacherCourses")
   teacherProfile       TeacherProfile?
-  teacherApplication   TeacherApplication?
   lessonProgress       LessonProgress[]
   lessonNotes          LessonNote[]
   certificates         Certificate[]
@@ -48,6 +42,7 @@ model User {
   lessonViews          LessonView[]
   orders               Order[]
   confirmedOrders      Order[]               @relation("OrderConfirmedBy")
+  contactedOrders      Order[]               @relation("OrderContactedBy")
 }
 
 model Account {
@@ -112,17 +107,8 @@ model TeacherProfile {
   facebook    String?
   tiktok      String?
   youtube     String?
+  featured    Boolean  @default(false)
   updatedAt   DateTime @updatedAt
-}
-
-model TeacherApplication {
-  id         String            @id @default(cuid())
-  userId     String            @unique
-  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  message    String
-  status     ApplicationStatus @default(PENDING)
-  createdAt  DateTime          @default(now())
-  reviewedAt DateTime?
 }
 
 model SiteSettings {
@@ -139,14 +125,18 @@ model SiteSettings {
 }
 
 model Category {
-  slug        String  @id
-  titleFr     String
-  titleAr     String
-  sortOrder   Int     @default(0)
-  showOnHome  Boolean @default(true)
-  status      String  @default("soon")
-  image       String?
-  courses     Course[]
+  slug          String  @id
+  titleFr       String
+  titleAr       String
+  descriptionFr String  @default("")
+  descriptionAr String  @default("")
+  introFr       String  @default("")
+  introAr       String  @default("")
+  sortOrder     Int     @default(0)
+  showOnHome    Boolean @default(true)
+  status        String  @default("soon")
+  image         String?
+  courses       Course[]
 }
 
 model MediaAsset {
@@ -204,8 +194,11 @@ model Course {
 
 enum OrderStatus {
   PENDING
+  CONTACTED
+  NO_ANSWER
   PAID
   COMP
+  CANCELED
   REFUNDED
 }
 
@@ -241,14 +234,19 @@ model Order {
   status          OrderStatus @default(PENDING)
   source          OrderSource @default(GUEST_ORDER)
   amountDzd       Int         @default(0)
+  note            String      @default("")
   confirmedAt     DateTime?
   confirmedById   String?
   confirmedBy     User?       @relation("OrderConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+  contactedAt     DateTime?
+  contactedById   String?
+  contactedBy     User?       @relation("OrderContactedBy", fields: [contactedById], references: [id], onDelete: SetNull)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
   @@index([status, createdAt])
   @@index([courseId])
+  @@index([confirmedById, confirmedAt])
 }
 
 model Module {

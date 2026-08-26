@@ -12,6 +12,7 @@ function lines(value: unknown) {
 export function CourseLandingFields({
   course,
   categories,
+  teachers,
   extra,
 }: {
   course: {
@@ -38,8 +39,10 @@ export function CourseLandingFields({
     metaDescriptionFr?: string | null;
     metaDescriptionAr?: string | null;
     ogImage?: string | null;
+    teacherId?: string;
   };
   categories: { slug: string; titleFr: string }[];
+  teachers?: { id: string; name: string | null; email: string }[];
   extra?: ReactNode;
 }) {
   return (
@@ -74,6 +77,17 @@ export function CourseLandingFields({
               ))}
             </select>
           </Field>
+          {teachers && teachers.length > 0 ? (
+            <Field label="Formateur">
+              <select name="teacherId" defaultValue={course.teacherId} className={inputClass}>
+                {teachers.map((teacher) => (
+                  <option key={teacher.id} value={teacher.id}>
+                    {teacher.name || teacher.email}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : null}
           {extra}
         </div>
       </details>

@@ -80,18 +80,6 @@ export async function requestEnrollment(courseId: string) {
   redirect(`/student/courses/${course.slug}`);
 }
 
-export async function applyAsTeacher(formData: FormData) {
-  const user = await requireRole(Role.STUDENT);
-  const message = String(formData.get("message") ?? "").trim();
-  if (!message) return;
-  await prisma.teacherApplication.upsert({
-    where: { userId: user.id },
-    create: { userId: user.id, message },
-    update: { message, status: "PENDING", reviewedAt: null },
-  });
-  revalidatePath("/student/profile");
-}
-
 export async function submitReview(courseId: string, formData: FormData) {
   const user = await requireRole(Role.STUDENT);
   const rating = Number(formData.get("rating"));

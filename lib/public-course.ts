@@ -114,6 +114,20 @@ export async function getPublicCourse(slug: string): Promise<PublicCourse | null
   };
 }
 
+export async function listPublishedCoursesInCategory(categorySlug: string) {
+  try {
+    const rows = await prisma.course.findMany({
+      where: { categorySlug, published: true },
+      orderBy: { createdAt: "desc" },
+      select: { slug: true },
+    });
+    const courses = await Promise.all(rows.map((row) => getPublicCourse(row.slug)));
+    return courses.filter((course): course is NonNullable<typeof course> => Boolean(course));
+  } catch {
+    return [];
+  }
+}
+
 export async function getPublicCourseRecord(slug: string) {
   try {
     return await prisma.course.findUnique({
@@ -131,6 +145,7 @@ export async function getPublicCourseRecord(slug: string) {
         summaryAr: true,
         titleFr: true,
         titleAr: true,
+        teacherId: true,
       },
     });
   } catch {

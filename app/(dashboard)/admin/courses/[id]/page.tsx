@@ -16,6 +16,7 @@ import { MarkPaidForm } from "@/app/components/dashboard/BillingActions";
 import { ConfirmSubmit } from "@/app/components/dashboard/ConfirmSubmit";
 import {
   addAdminLesson,
+  deleteAdminCourse,
   deleteAdminLesson,
   moveAdminLesson,
   updateAdminLesson,
@@ -27,7 +28,7 @@ import { asFormAction } from "@/lib/form-action";
 export default async function AdminCourseEditor({ params }: { params: { id: string } }) {
   const user = await requireRole(Role.ADMIN);
   const lang = (user.locale === "ar" ? "ar" : "fr") as Locale;
-  const [course, categories, assets, pendingOrders] = await Promise.all([
+  const [course, categories, assets, pendingOrders, teachers] = await Promise.all([
     prisma.course.findUnique({
       where: { id: params.id },
       include: {
@@ -40,10 +41,15 @@ export default async function AdminCourseEditor({ params }: { params: { id: stri
     prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.mediaAsset.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
     prisma.order.findMany({
-      where: { courseId: params.id, status: "PENDING" },
+      where: { courseId: params.id, status: { in: ["PENDING", "CONTACTED", "NO_ANSWER"] } },
       include: { user: true },
       orderBy: { createdAt: "desc" },
       take: 20,
+    }),
+    prisma.user.findMany({
+      where: { role: Role.TEACHER },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, email: true },
     }),
   ]);
   if (!course) notFound();
@@ -72,7 +78,7 @@ export default async function AdminCourseEditor({ params }: { params: { id: stri
 
       <div className="mb-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
         <form action={asFormAction(saveCourse)} className="space-y-3">
-          <CourseLandingFields course={course} categories={categories} />
+          <CourseLandingFields course={course} categories={categories} teachers={teachers} />
           <div className="sticky bottom-20 z-20 flex flex-wrap gap-2 border-t border-ink-line bg-ink/95 py-3 backdrop-blur lg:bottom-4">
             <SaveButton label={t(dash.save, lang)} />
           </div>
@@ -92,6 +98,11 @@ export default async function AdminCourseEditor({ params }: { params: { id: stri
                 </button>
               </form>
             )}
+            <ConfirmSubmit
+              action={deleteAdminCourse.bind(null, course.id)}
+              message={t(dash.admin.deleteCourseConfirm, lang)}
+              label={t(dash.admin.deleteCourse, lang)}
+            />
           </div>
           <div className="rounded-2xl border border-ink-line bg-ink-card p-4">
             <h2 className="mb-4 font-display text-lg font-semibold">Médias</h2>

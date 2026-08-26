@@ -28,7 +28,8 @@ export function publicHref(locale: Locale, href: string) {
     href.startsWith("/inscription") ||
     href.startsWith("/student") ||
     href.startsWith("/admin") ||
-    href.startsWith("/teacher")
+    href.startsWith("/teacher") ||
+    href.startsWith("/confirm")
   ) {
     return href;
   }

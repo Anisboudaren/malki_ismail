@@ -31,6 +31,7 @@ import {
 } from "@/app/components/ui/Icons";
 import { ToastProvider } from "@/app/components/dashboard/Toast";
 import { NavigationLoader } from "@/app/components/dashboard/NavigationLoader";
+import { BrandLogo } from "@/app/components/BrandLogo";
 
 const icons = {
   home: Home,
@@ -121,7 +122,13 @@ export function DashboardShell({
   const display = name || email || "";
   const initial = display.trim().charAt(0).toUpperCase() || "M";
   const roleLabel =
-    role === "ADMIN" ? "Admin" : role === "TEACHER" ? "Formateur" : "Élève";
+    role === "ADMIN"
+      ? "Admin"
+      : role === "TEACHER"
+        ? "Formateur"
+        : role === "CONFIRMATRICE"
+          ? "Confirmatrice"
+          : "Élève";
 
   useEffect(() => {
     setMenuOpen(false);
@@ -135,13 +142,7 @@ export function DashboardShell({
     <div className="dash-app min-h-dvh bg-ink text-cream" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
       <div className="flex min-h-dvh w-full">
         <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-e border-ink-line bg-ink-soft p-5 lg:flex">
-          <p className="font-latin-display text-lg font-semibold tracking-tightest">
-            {dash.brand}
-            <span className="text-gold">.</span>
-          </p>
-          <p className="mt-1 font-body text-[0.65rem] uppercase tracking-ultrawide text-gold-muted">
-            Academy
-          </p>
+          <BrandLogo variant="white" height={56} className="h-14 w-auto" />
           <div className="mt-8 flex items-center gap-3 rounded-2xl border border-ink-line bg-ink-card px-3 py-3">
             {avatarUrl ? (
               // User-provided avatar URLs (any host).
@@ -175,11 +176,8 @@ export function DashboardShell({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex min-h-14 items-center justify-between gap-2 border-b border-ink-line bg-ink/80 px-4 backdrop-blur-md lg:hidden">
-            <p className="font-latin-display text-base font-semibold">
-              {dash.brand}
-              <span className="text-gold">.</span>
-            </p>
+          <header className="flex min-h-16 items-center justify-between gap-2 border-b border-ink-line bg-ink/80 px-4 backdrop-blur-md lg:hidden">
+            <BrandLogo variant="white" height={40} className="h-10 w-auto" />
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -213,10 +211,7 @@ export function DashboardShell({
           />
           <aside className="absolute inset-y-0 start-0 flex w-[min(20rem,88vw)] flex-col border-e border-ink-line bg-ink-soft p-4">
             <div className="mb-4 flex items-center justify-between">
-              <p className="font-latin-display text-base font-semibold">
-                {dash.brand}
-                <span className="text-gold">.</span>
-              </p>
+              <BrandLogo variant="white" height={40} className="h-10 w-auto" />
               <button
                 type="button"
                 aria-label="Fermer le menu"
@@ -236,7 +231,10 @@ export function DashboardShell({
       ) : null}
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-line bg-ink/95 backdrop-blur-md lg:hidden">
-        <ul className="grid grid-cols-3">
+        <ul
+          className="grid"
+          style={{ gridTemplateColumns: `repeat(${Math.max(tabs.length, 1)}, minmax(0, 1fr))` }}
+        >
           {tabs.map((item) => (
             <li key={item.href}>
               <NavLink item={item} pathname={pathname} lang={lang} compact />

@@ -38,6 +38,16 @@ export async function requireRole(role: Role) {
   return user;
 }
 
+export async function requireRoles(...roles: Role[]) {
+  const user = await requireUser();
+  if (!roles.includes(user.role)) redirect(dashboardHome(user.role));
+  return user;
+}
+
+export async function requireOrderAgent() {
+  return requireRoles(Role.ADMIN, Role.CONFIRMATRICE);
+}
+
 export async function requireEditor() {
   const user = await requireUser();
   if (user.role !== Role.ADMIN && user.role !== Role.TEACHER) {

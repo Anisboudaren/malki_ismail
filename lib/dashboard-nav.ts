@@ -14,10 +14,12 @@ export function navForRole(role: Role): { items: DashItem[]; tabs: DashItem[] } 
     const items: DashItem[] = [
       { href: "/admin", label: dash.nav.overview, tab: true, icon: "layout" },
       { href: "/admin/users", label: dash.nav.users, tab: true, icon: "users" },
-      { href: "/admin/applications", label: dash.nav.applications, icon: "inbox" },
+      { href: "/admin/orders", label: dash.nav.orders, icon: "orders" },
       { href: "/admin/billing", label: dash.nav.billing, icon: "orders" },
       { href: "/admin/messages", label: dash.nav.messages, icon: "mail" },
       { href: "/admin/courses", label: dash.nav.courses, tab: true, icon: "book" },
+      { href: "/admin/categories", label: dash.nav.categories, icon: "compass" },
+      { href: "/admin/instructors", label: dash.nav.instructors, icon: "user" },
       { href: "/admin/library", label: dash.nav.library, icon: "film" },
       { href: "/admin/testimonials", label: dash.nav.testimonials, icon: "quote" },
       { href: "/admin/sessions", label: dash.nav.sessions, icon: "shield" },
@@ -32,6 +34,13 @@ export function navForRole(role: Role): { items: DashItem[]; tabs: DashItem[] } 
       { href: "/teacher/students", label: dash.nav.students, icon: "users" },
       { href: "/teacher/reviews", label: dash.nav.reviews, icon: "star" },
       { href: "/teacher/profile", label: dash.nav.profile, tab: true, icon: "user" },
+    ];
+    return { items, tabs: items.filter((item) => item.tab) };
+  }
+  if (role === "CONFIRMATRICE") {
+    const items: DashItem[] = [
+      { href: "/confirm", label: dash.nav.overview, tab: true, icon: "layout" },
+      { href: "/confirm/orders", label: dash.nav.orders, tab: true, icon: "orders" },
     ];
     return { items, tabs: items.filter((item) => item.tab) };
   }

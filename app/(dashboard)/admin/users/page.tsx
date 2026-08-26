@@ -7,10 +7,10 @@ import { dash } from "@/content/dashboard";
 import { t, type Locale } from "@/lib/i18n";
 import { EmptyState, PageTitle, Pager, btnGhost } from "@/app/components/dashboard/ui";
 import { ConfirmSubmit } from "@/app/components/dashboard/ConfirmSubmit";
-import { setSuspended, setUserRole } from "@/app/actions/admin";
+import { deleteUser, setSuspended, setUserRole } from "@/app/actions/admin";
 import { pageArgs, pageCount, parsePage } from "@/lib/pagination";
 
-const roles: Role[] = ["ADMIN", "TEACHER", "STUDENT"];
+const roles: Role[] = ["ADMIN", "TEACHER", "STUDENT", "CONFIRMATRICE"];
 
 export default async function AdminUsers({
   searchParams,
@@ -76,6 +76,13 @@ export default async function AdminUsers({
                   }
                   label={row.suspended ? t(dash.admin.restore, lang) : t(dash.admin.suspend, lang)}
                 />
+                {row.id !== user.id ? (
+                  <ConfirmSubmit
+                    action={deleteUser.bind(null, row.id)}
+                    message={t(dash.admin.deleteUserConfirm, lang)}
+                    label={t(dash.admin.deleteUser, lang)}
+                  />
+                ) : null}
               </div>
             </li>
           ))}
@@ -129,6 +136,13 @@ export default async function AdminUsers({
                         }
                         label={row.suspended ? t(dash.admin.restore, lang) : t(dash.admin.suspend, lang)}
                       />
+                      {row.id !== user.id ? (
+                        <ConfirmSubmit
+                          action={deleteUser.bind(null, row.id)}
+                          message={t(dash.admin.deleteUserConfirm, lang)}
+                          label={t(dash.admin.deleteUser, lang)}
+                        />
+                      ) : null}
                     </div>
                   </td>
                 </tr>

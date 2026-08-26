@@ -11,6 +11,7 @@ import { ArrowRight, Check } from "./ui/Icons";
 import { PriceFigure } from "./ui/PriceFigure";
 import { Reveal, RevealGroup, revealItem } from "./ui/Reveal";
 import { ButtonLink, Section } from "./ui/Primitives";
+import { TeacherSocials } from "./TeacherSocials";
 
 /**
  * The home page teaser. It stops at "here is the formation and what it costs" —
@@ -19,7 +20,12 @@ import { ButtonLink, Section } from "./ui/Primitives";
 export default function CourseSpotlight({
   teacher = defaultTeacher,
 }: {
-  teacher?: typeof defaultTeacher;
+  teacher?: typeof defaultTeacher & {
+    instagram?: string | null;
+    facebook?: string | null;
+    tiktok?: string | null;
+    youtube?: string | null;
+  };
 }) {
   const { t, alt, altLang, locale } = useT();
   const href = coursePath(locale, featuredCourse.slug);
@@ -83,6 +89,12 @@ export default function CourseSpotlight({
                       </li>
                     ))}
                   </ul>
+                  <TeacherSocials
+                    instagram={teacher.instagram}
+                    facebook={teacher.facebook}
+                    tiktok={teacher.tiktok}
+                    youtube={teacher.youtube}
+                  />
                 </div>
               </div>
             </Reveal>

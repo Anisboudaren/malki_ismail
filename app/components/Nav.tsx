@@ -12,6 +12,7 @@ import { homeAnchor, homePath } from "@/lib/routes";
 import { dashboardHome, type AppRole } from "@/lib/dashboard-home";
 import { Close, Menu } from "./ui/Icons";
 import { ButtonLink } from "./ui/Primitives";
+import { BrandLogo } from "./BrandLogo";
 
 export type NavAccount = {
   name: string | null;
@@ -65,15 +66,10 @@ export default function Nav({ account = null }: { account?: NavAccount | null })
       <div className="shell flex h-[var(--nav-height)] items-center justify-between gap-8">
         <Link
           href={homePath(locale)}
-          className="font-latin-display text-lg font-semibold tracking-tightest text-cream"
+          className="flex items-center"
+          aria-label={`${brand.name} ${brand.nameAccent}`}
         >
-          {brand.name}
-          <span className="text-gold">.</span>
-          {/* Arbitrary tracking rather than `tracking-ultrawide`: the wordmark
-              stays Latin on /ar and must skip the Arabic tracking override. */}
-          <span className="ms-1.5 font-latin text-[0.625rem] font-medium uppercase tracking-[0.28em] text-cream-faint">
-            {brand.nameAccent}
-          </span>
+          <BrandLogo variant="white" height={88} priority className="h-[5.5rem] w-auto" />
         </Link>
 
         <nav className="hidden items-center gap-9 lg:flex">

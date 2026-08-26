@@ -124,6 +124,9 @@ function courseLandingData(formData: FormData) {
     metaDescriptionFr: String(formData.get("metaDescriptionFr") ?? ""),
     metaDescriptionAr: String(formData.get("metaDescriptionAr") ?? ""),
     ogImage: String(formData.get("ogImage") ?? "").trim() || null,
+    ...(String(formData.get("teacherId") ?? "").trim()
+      ? { teacherId: String(formData.get("teacherId") ?? "").trim() }
+      : {}),
   };
 }
 
@@ -149,6 +152,7 @@ const PUBLIC_LANDING_KEYS = new Set([
   "metaDescriptionFr",
   "metaDescriptionAr",
   "ogImage",
+  "teacherId",
 ]);
 
 async function patchCourseLanding(courseId: string, formData: FormData): Promise<SaveResult> {
@@ -180,6 +184,7 @@ async function patchCourseLanding(courseId: string, formData: FormData): Promise
     metaDescriptionFr: course.metaDescriptionFr,
     metaDescriptionAr: course.metaDescriptionAr,
     ogImage: course.ogImage,
+    ...(formData.get("teacherId") != null ? { teacherId: course.teacherId } : {}),
   };
   const data = pickChanged(current, next);
   if (Object.keys(data).length === 0) {

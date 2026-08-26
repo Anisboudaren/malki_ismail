@@ -6,7 +6,7 @@ import { t, type Locale } from "@/lib/i18n";
 import { PageTitle, Field, inputClass, btnClass } from "@/app/components/dashboard/ui";
 import { SaveButton } from "@/app/components/dashboard/SaveButton";
 import { AvatarUpload } from "@/app/components/dashboard/AvatarUpload";
-import { applyAsTeacher, updateStudentProfile } from "@/app/actions/student";
+import { updateStudentProfile } from "@/app/actions/student";
 import { logoutAction } from "@/app/actions/auth";
 import { asFormAction } from "@/lib/form-action";
 
@@ -15,7 +15,7 @@ export default async function StudentProfile() {
   const lang = (user.locale === "ar" ? "ar" : "fr") as Locale;
   const dbUser = await prisma.user.findUniqueOrThrow({
     where: { id: user.id },
-    include: { sessions: true, teacherApplication: true },
+    include: { sessions: true },
   });
   const session = dbUser.sessions[0];
 
@@ -74,26 +74,6 @@ export default async function StudentProfile() {
           </div>
         ) : (
           <p className="mt-3 font-body text-sm text-cream-dim">Pas de session active.</p>
-        )}
-      </section>
-
-      <section className="mt-12 max-w-lg">
-        <h2 className="font-display text-lg font-semibold">Devenir formateur</h2>
-        {dbUser.teacherApplication ? (
-          <p className="mt-3 font-body text-sm text-cream-dim">
-            Candidature : {dbUser.teacherApplication.status}
-          </p>
-        ) : (
-          <form action={applyAsTeacher} className="mt-4 space-y-3">
-            <textarea
-              name="message"
-              required
-              rows={4}
-              className={inputClass}
-              placeholder="Présentez-vous"
-            />
-            <SaveButton label="Envoyer" pendingLabel="Envoi…" />
-          </form>
         )}
       </section>
     </div>

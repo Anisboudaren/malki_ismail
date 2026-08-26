@@ -136,6 +136,31 @@ export async function deleteAdminLesson(lessonId: string, courseId: string) {
   revalidateCourse(courseId);
 }
 
+export async function deleteAdminCourse(courseId: string) {
+  await requireRole(Role.ADMIN);
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    include: {
+      _count: { select: { enrollments: true, orders: true } },
+    },
+  });
+  if (!course) return flash({ ok: false, message: "Cours introuvable." });
+  await prisma.course.delete({ where: { id: courseId } });
+  revalidatePath("/admin/courses");
+  revalidatePath("/teacher/courses");
+  revalidatePath("/admin/billing");
+  revalidatePath("/admin/orders");
+  revalidatePath("/confirm/orders");
+  revalidatePath("/fr");
+  revalidatePath("/ar");
+  revalidatePath(`/fr/courses/${course.slug}`);
+  revalidatePath(`/ar/courses/${course.slug}`);
+  revalidatePath(`/fr/categories/${course.categorySlug}`);
+  revalidatePath(`/ar/categories/${course.categorySlug}`);
+  flash({ ok: true, message: "Cours supprimé." });
+  redirect("/admin/courses");
+}
+
 export async function moveAdminLesson(lessonId: string, courseId: string, direction: -1 | 1) {
   await requireRole(Role.ADMIN);
   const lesson = await prisma.lesson.findFirst({

@@ -9,16 +9,19 @@ import {
   findOrCreateStudent,
   revokeEnrollment,
 } from "@/lib/access";
-import { getAuthUser, requireRole } from "@/lib/require-user";
+import { getAuthUser, requireOrderAgent, requireRole } from "@/lib/require-user";
 import { digits } from "@/lib/phone";
 import { prisma } from "@/lib/prisma";
 import { flash } from "@/lib/save-result";
+import { OPEN_STATUSES } from "@/lib/billing";
 
 function revalidateBilling(courseId?: string, userId?: string | null) {
   revalidatePath("/admin/billing");
   revalidatePath("/admin/orders");
   revalidatePath("/admin");
   revalidatePath("/admin/messages");
+  revalidatePath("/confirm");
+  revalidatePath("/confirm/orders");
   if (courseId) {
     revalidatePath(`/admin/courses/${courseId}`);
     revalidatePath(`/admin/courses/${courseId}/students`);
@@ -49,7 +52,7 @@ export async function submitGuestOrder(courseId: string, formData: FormData) {
   const duplicate = await prisma.order.findFirst({
     where: {
       courseId: course.id,
-      status: OrderStatus.PENDING,
+      status: { in: OPEN_STATUSES },
       OR: [...(user?.id ? [{ userId: user.id }] : []), { whatsapp }],
     },
   });
@@ -99,7 +102,7 @@ export async function requestCourseAccess(courseId: string, formData: FormData) 
   if (!course) return { ok: false as const, error: "Cours introuvable." };
 
   const duplicate = await prisma.order.findFirst({
-    where: { courseId: course.id, userId: user.id, status: OrderStatus.PENDING },
+    where: { courseId: course.id, userId: user.id, status: { in: OPEN_STATUSES } },
   });
   if (duplicate) return { ok: true as const };
 
@@ -122,11 +125,11 @@ export async function requestCourseAccess(courseId: string, formData: FormData) 
 }
 
 export async function markOrderPaid(orderId: string, formData?: FormData) {
-  const admin = await requireRole(Role.ADMIN);
+  const agent = await requireOrderAgent();
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) return flash({ ok: false, message: "Commande introuvable." });
-  if (order.status !== OrderStatus.PENDING) {
-    return flash({ ok: false, message: "Seules les commandes en attente peuvent être marquées payées." });
+  if (!OPEN_STATUSES.includes(order.status)) {
+    return flash({ ok: false, message: "Seules les commandes ouvertes peuvent être marquées payées." });
   }
 
   let userId = order.userId;
@@ -155,7 +158,7 @@ export async function markOrderPaid(orderId: string, formData?: FormData) {
       email: email || order.email,
       status: OrderStatus.PAID,
       confirmedAt: new Date(),
-      confirmedById: admin.id,
+      confirmedById: agent.id,
     },
   });
   revalidateBilling(order.courseId, userId);
@@ -293,10 +296,65 @@ export async function createManualOrder(formData: FormData) {
   });
 }
 
-/** @deprecated kept so old bindings fail closed — use markOrderPaid */
+const PIPELINE: OrderStatus[] = [
+  OrderStatus.PENDING,
+  OrderStatus.CONTACTED,
+  OrderStatus.NO_ANSWER,
+  OrderStatus.CANCELED,
+];
+
+export async function updateOrderPipeline(orderId: string, status: OrderStatus, formData?: FormData) {
+  const agent = await requireOrderAgent();
+  if (status === OrderStatus.PAID) return markOrderPaid(orderId, formData);
+  if (!PIPELINE.includes(status) || status === OrderStatus.PENDING) {
+    return flash({ ok: false, message: "Statut non autorisé." });
+  }
+
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) return flash({ ok: false, message: "Commande introuvable." });
+  if (!PIPELINE.includes(order.status) && !OPEN_STATUSES.includes(order.status)) {
+    return flash({ ok: false, message: "Cette commande ne peut plus être mise à jour ici." });
+  }
+
+  const note = formData ? String(formData.get("note") ?? "").trim() : "";
+  const now = new Date();
+  await prisma.order.update({
+    where: { id: orderId },
+    data: {
+      status,
+      note: note || order.note,
+      contactedAt: order.contactedAt ?? now,
+      contactedById: order.contactedById ?? agent.id,
+    },
+  });
+  revalidateBilling(order.courseId, order.userId);
+  return flash({
+    ok: true,
+    message:
+      status === OrderStatus.CONTACTED
+        ? "Marqué contacté."
+        : status === OrderStatus.NO_ANSWER
+          ? "Sans réponse — à rappeler."
+          : "Commande annulée.",
+  });
+}
+
+export async function saveOrderNote(orderId: string, formData: FormData) {
+  await requireOrderAgent();
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) return flash({ ok: false, message: "Commande introuvable." });
+  await prisma.order.update({
+    where: { id: orderId },
+    data: { note: String(formData.get("note") ?? "").trim() },
+  });
+  revalidateBilling(order.courseId, order.userId);
+  return flash({ ok: true, message: "Note enregistrée." });
+}
+
+/** @deprecated kept so old bindings fail closed — use updateOrderPipeline */
 export async function setOrderStatus() {
-  await requireRole(Role.ADMIN);
-  return flash({ ok: false, message: "Utilisez Facturation → Marquer payé." });
+  await requireOrderAgent();
+  return flash({ ok: false, message: "Utilisez Commandes → Contacté / Payé / Annulé." });
 }
 
 export async function convertOrderToUser(orderId: string, formData: FormData) {

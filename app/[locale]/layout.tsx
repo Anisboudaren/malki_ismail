@@ -8,6 +8,7 @@ import { TrackingPixels } from "../components/TrackingPixels";
 import { LocaleProvider } from "@/lib/LocaleProvider";
 import { getSiteSettings } from "@/lib/site-settings";
 import { getNavUser } from "@/lib/require-user";
+import { LOGO_FAVICON } from "@/app/components/BrandLogo";
 import {
   DEFAULT_LOCALE,
   LOCALES,
@@ -55,8 +56,12 @@ export async function generateMetadata({
       description,
       type: "website",
       locale: OG_LOCALE[locale],
-      alternateLocale: OG_LOCALE[locale === "fr" ? "ar" : "fr"],
+      alternateLocale: OG_LOCALE[locale === "ar" ? "fr" : "ar"],
       ...(settings?.ogImage ? { images: [{ url: settings.ogImage }] } : {}),
+    },
+    icons: {
+      icon: [{ url: LOGO_FAVICON, type: "image/png" }],
+      apple: [{ url: LOGO_FAVICON }],
     },
   };
 }

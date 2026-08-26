@@ -24,9 +24,16 @@ function databaseUrl() {
 
 function isUnreachable(error: unknown) {
   const message = error instanceof Error ? error.message : "";
-  if (message.includes("Can't reach database server")) return true;
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P1001") {
+  if (
+    message.includes("Can't reach database server") ||
+    message.includes("kind: Closed") ||
+    message.includes("Server has closed the connection") ||
+    message.includes("Connection closed")
+  ) {
     return true;
+  }
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    return error.code === "P1001" || error.code === "P1017" || error.code === "P1008";
   }
   return error instanceof Prisma.PrismaClientInitializationError && error.errorCode === "P1001";
 }

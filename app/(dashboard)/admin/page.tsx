@@ -16,7 +16,7 @@ export default async function AdminHome() {
     prisma.user.count(),
     prisma.course.count(),
     prisma.enrollment.findMany({ select: { createdAt: true } }),
-    prisma.order.count({ where: { status: "PENDING" } }),
+    prisma.order.count({ where: { status: { in: ["PENDING", "CONTACTED", "NO_ANSWER"] } } }),
     prisma.contactMessage.count({ where: { status: ContactStatus.NEW } }),
     getBillingSummary(),
   ]);
@@ -33,6 +33,9 @@ export default async function AdminHome() {
         <StatCard label="Messages non lus" value={unread} />
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
+        <Link href="/admin/orders" className={btnGhost}>
+          {t(dash.nav.orders, lang)}
+        </Link>
         <Link href="/admin/billing" className={btnGhost}>
           {t(dash.nav.billing, lang)}
         </Link>

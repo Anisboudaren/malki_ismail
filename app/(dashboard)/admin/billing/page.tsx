@@ -10,6 +10,8 @@ import {
   displayOrderName,
   formatDzd,
   getBillingSummary,
+  handlerName,
+  ALL_ORDER_STATUSES,
   orderSourceLabel,
   orderStatusLabel,
 } from "@/lib/billing";
@@ -17,7 +19,7 @@ import { EmptyState, PageTitle, Pager, StatCard, btnGhost } from "@/app/componen
 import { GrantAccessForm, ManualOrderForm, MarkPaidForm, RefundForm } from "@/app/components/dashboard/BillingActions";
 import { pageArgs, pageCount, parsePage } from "@/lib/pagination";
 
-const STATUSES: OrderStatus[] = ["PENDING", "PAID", "COMP", "REFUNDED"];
+const STATUSES = ALL_ORDER_STATUSES;
 
 export default async function AdminBilling({
   searchParams,
@@ -149,7 +151,7 @@ export default async function AdminBilling({
                 </p>
                 {order.confirmedBy ? (
                   <p className="mt-1 font-body text-xs text-cream-dim">
-                    Confirmé par {order.confirmedBy.name || order.confirmedBy.email}
+                    Confirmé par {handlerName(order.confirmedBy)}
                   </p>
                 ) : null}
                 <OrderActions order={order} />
@@ -199,7 +201,7 @@ export default async function AdminBilling({
                       {order.createdAt.toLocaleDateString(lang === "ar" ? "ar-DZ" : "fr-FR")}
                     </td>
                     <td className="px-4 py-3 text-cream-faint">
-                      {order.confirmedBy ? order.confirmedBy.name || order.confirmedBy.email : "—"}
+                      {handlerName(order.confirmedBy) ?? "—"}
                     </td>
                     <td className="px-4 py-3">
                       <OrderActions order={order} compact />

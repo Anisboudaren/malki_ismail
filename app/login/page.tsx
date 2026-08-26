@@ -8,6 +8,7 @@ import { t, type Locale } from "@/lib/i18n";
 import { requestLoginCode } from "@/app/actions/auth";
 import { DocumentLocale } from "@/app/components/DocumentLocale";
 import { BusyLabel } from "@/app/components/ui/BusyLabel";
+import { BrandLogo } from "@/app/components/BrandLogo";
 import {
   remainingLoginCooldown,
   startLoginCooldown,
@@ -45,12 +46,7 @@ export default function LoginPage({
       />
       <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-ink-line bg-ink-card p-8 shadow-[0_0_80px_rgb(var(--gold)/0.06)] md:p-10">
         <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold to-transparent" />
-        <p className="font-latin-display text-2xl font-semibold tracking-tightest">
-          Malki<span className="text-gold">.</span>
-        </p>
-        <p className="mt-1 font-body text-[0.65rem] uppercase tracking-ultrawide text-gold-muted">
-          Academy
-        </p>
+        <BrandLogo variant="white" height={88} priority className="h-[5.5rem] w-auto" />
         <h1 className="mt-8 font-display text-3xl font-semibold tracking-tight">
           {t(dash.login.title, locale)}
         </h1>

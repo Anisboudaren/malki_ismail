@@ -2,13 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
-import {
-  categoryById,
-  courseUi,
-  courses,
-} from "@/content/content";
+import { courseUi, courses } from "@/content/content";
+import { getPublicCategory } from "@/lib/home-categories";
 import { DEFAULT_LOCALE, LOCALE_TAG, isLocale, t, type Locale } from "@/lib/i18n";
-import { getPublicTeacher } from "@/lib/public-data";
+import { getPublicTeacher, getPublicTeacherByUserId } from "@/lib/public-data";
 import { getPublicCourse, getPublicCourseRecord } from "@/lib/public-course";
 import { getSiteSettings } from "@/lib/site-settings";
 import { getAuthUser } from "@/lib/require-user";
@@ -21,6 +18,7 @@ import { Check, Star, Users } from "@/app/components/ui/Icons";
 import { PriceFigure } from "@/app/components/ui/PriceFigure";
 import { ButtonLink } from "@/app/components/ui/Primitives";
 import { VideoPreview } from "@/app/components/ui/VideoPreview";
+import { TeacherSocials } from "@/app/components/TeacherSocials";
 
 interface PageParams {
   locale: string;
@@ -74,13 +72,19 @@ export default async function CoursePage({ params }: { params: PageParams }) {
   if (!isLocale(params.locale)) notFound();
   const locale: Locale = params.locale;
 
-  const [course, record, sessionUser, teacher] = await Promise.all([
+  const [course, record, sessionUser] = await Promise.all([
     getPublicCourse(params.course),
     getPublicCourseRecord(params.course),
     getAuthUser(),
-    getPublicTeacher(),
   ]);
   if (!course) notFound();
+
+  const [teacher, category] = await Promise.all([
+    record?.teacherId
+      ? getPublicTeacherByUserId(record.teacherId)
+      : getPublicTeacher(),
+    getPublicCategory(course.categoryId),
+  ]);
 
   let enrolled = false;
   let pendingOrder = false;
@@ -96,7 +100,7 @@ export default async function CoursePage({ params }: { params: PageParams }) {
           where: {
             userId: sessionUser.id,
             courseId: record.id,
-            status: "PENDING",
+            status: { in: ["PENDING", "CONTACTED", "NO_ANSWER"] },
           },
           select: { id: true },
         }),
@@ -114,7 +118,6 @@ export default async function CoursePage({ params }: { params: PageParams }) {
     }
   }
 
-  const category = categoryById(course.categoryId);
   const { price, social } = course;
   const description = course.description;
   const requirements = course.requirements ?? [];
@@ -270,6 +273,12 @@ export default async function CoursePage({ params }: { params: PageParams }) {
                     </li>
                   ))}
                 </ul>
+                <TeacherSocials
+                  instagram={teacher.instagram}
+                  facebook={teacher.facebook}
+                  tiktok={teacher.tiktok}
+                  youtube={teacher.youtube}
+                />
               </div>
             </div>
           </section>

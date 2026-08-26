@@ -13,7 +13,7 @@ import {
   btnGhost,
 } from "@/app/components/dashboard/ui";
 import { DashCourseCard } from "@/app/components/dashboard/DashCourseCard";
-import { createAdminCourse } from "@/app/actions/course-editor";
+import { createAdminCourse, deleteAdminCourse } from "@/app/actions/course-editor";
 import { setCoursePublished, setShowCategorySection } from "@/app/actions/admin";
 import { ConfirmSubmit } from "@/app/components/dashboard/ConfirmSubmit";
 import { SaveButton } from "@/app/components/dashboard/SaveButton";
@@ -75,6 +75,9 @@ export default async function AdminCourses({
                   }
                   editHref={`/admin/courses/${course.id}`}
                   studentsHref={`/admin/courses/${course.id}/students`}
+                  deleteAction={deleteAdminCourse.bind(null, course.id)}
+                  deleteLabel={t(dash.admin.deleteCourse, lang)}
+                  deleteMessage={t(dash.admin.deleteCourseConfirm, lang)}
                 />
               </li>
             );

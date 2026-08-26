@@ -9,6 +9,7 @@ import { publicHref } from "@/lib/routes";
 import { ContactForm } from "./ContactForm";
 import { ArrowRight, socialIcons } from "./ui/Icons";
 import { Reveal } from "./ui/Reveal";
+import { BrandLogo } from "./BrandLogo";
 
 export default function Footer() {
   const { t, locale } = useT();
@@ -22,13 +23,10 @@ export default function Footer() {
             <Reveal>
               <a
                 href={publicHref(locale, "#hero")}
-                className="font-latin-display text-2xl font-semibold tracking-tightest text-cream"
+                className="inline-flex items-center"
+                aria-label={`${brand.name} ${brand.nameAccent}`}
               >
-                {brand.name}
-                <span className="text-gold">.</span>
-                <span className="ms-2 font-latin text-[0.625rem] font-medium uppercase tracking-[0.28em] text-cream-faint">
-                  {brand.nameAccent}
-                </span>
+                <BrandLogo variant="white" height={96} className="h-24 w-auto" />
               </a>
               <p className="mt-5 max-w-sm font-body text-sm leading-relaxed text-cream-dim">
                 {t(footer.blurb)}

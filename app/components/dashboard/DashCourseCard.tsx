@@ -4,6 +4,7 @@ import { dash } from "@/content/dashboard";
 import { pick } from "@/lib/dashboard-nav";
 import { t, type Locale } from "@/lib/i18n";
 import { btnClass, btnGhost } from "@/app/components/dashboard/ui";
+import { ConfirmSubmit } from "@/app/components/dashboard/ConfirmSubmit";
 import { Users } from "@/app/components/ui/Icons";
 
 function studentCountLabel(n: number, lang: Locale) {
@@ -22,6 +23,9 @@ export function DashCourseCard({
   status,
   editHref,
   studentsHref,
+  deleteAction,
+  deleteLabel,
+  deleteMessage,
 }: {
   titleFr: string;
   titleAr: string;
@@ -32,6 +36,9 @@ export function DashCourseCard({
   status: string;
   editHref: string;
   studentsHref: string;
+  deleteAction?: (formData: FormData) => unknown;
+  deleteLabel?: string;
+  deleteMessage?: string;
 }) {
   const lang = (locale === "ar" ? "ar" : "fr") as Locale;
   const title = pick(titleFr, titleAr, locale);
@@ -75,6 +82,13 @@ export function DashCourseCard({
           <Link href={editHref} className={btnGhost}>
             {t(dash.admin.editCourse, lang)}
           </Link>
+          {deleteAction ? (
+            <ConfirmSubmit
+              action={deleteAction}
+              message={deleteMessage ?? t(dash.admin.deleteCourseConfirm, lang)}
+              label={deleteLabel ?? t(dash.admin.deleteCourse, lang)}
+            />
+          ) : null}
         </div>
       </div>
     </article>

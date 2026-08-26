@@ -7,6 +7,7 @@ const ROLE_PREFIX: Record<string, AppRole> = {
   admin: "ADMIN",
   teacher: "TEACHER",
   student: "STUDENT",
+  confirm: "CONFIRMATRICE",
 };
 
 export async function middleware(req: NextRequest) {
@@ -56,5 +57,7 @@ export const config = {
     "/teacher/:path*",
     "/student",
     "/student/:path*",
+    "/confirm",
+    "/confirm/:path*",
   ],
 };

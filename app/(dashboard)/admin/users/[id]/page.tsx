@@ -13,11 +13,12 @@ import {
   btnGhost,
 } from "@/app/components/dashboard/ui";
 import { SaveButton } from "@/app/components/dashboard/SaveButton";
-import { resetUserAccess, syncUserCourses, updateAdminUser } from "@/app/actions/admin";
+import { deleteUser, resetUserAccess, syncUserCourses, updateAdminUser } from "@/app/actions/admin";
 import { GrantAccessForm } from "@/app/components/dashboard/BillingActions";
+import { ConfirmSubmit } from "@/app/components/dashboard/ConfirmSubmit";
 import { asFormAction } from "@/lib/form-action";
 
-const roles: Role[] = ["ADMIN", "TEACHER", "STUDENT"];
+const roles: Role[] = ["ADMIN", "TEACHER", "STUDENT", "CONFIRMATRICE"];
 
 export default async function AdminUserEditor({ params }: { params: { id: string } }) {
   const admin = await requireRole(Role.ADMIN);
@@ -145,6 +146,20 @@ export default async function AdminUserEditor({ params }: { params: { id: string
           <SaveButton label={t(dash.save, lang)} />
         </form>
       </section>
+
+      {user.id !== admin.id ? (
+        <section className="mt-12 max-w-xl">
+          <h2 className="font-display text-lg font-semibold">{t(dash.admin.deleteUser, lang)}</h2>
+          <p className="mt-2 font-body text-sm text-cream-dim">{t(dash.admin.deleteUserConfirm, lang)}</p>
+          <div className="mt-4">
+            <ConfirmSubmit
+              action={deleteUser.bind(null, user.id)}
+              message={t(dash.admin.deleteUserConfirm, lang)}
+              label={t(dash.admin.deleteUser, lang)}
+            />
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

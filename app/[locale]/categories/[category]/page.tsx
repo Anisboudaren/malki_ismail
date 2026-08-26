@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
-import { categories, categoryById, courseUi, coursesInCategory } from "@/content/content";
+import { courseUi } from "@/content/content";
 import { DEFAULT_LOCALE, LOCALE_TAG, isLocale, t, type Locale } from "@/lib/i18n";
 import { categoryPath, homeAnchor, homePath } from "@/lib/routes";
+import { getPublicCategory, listPublicCategorySlugs } from "@/lib/home-categories";
+import { listPublishedCoursesInCategory } from "@/lib/public-course";
 import CourseCard from "@/app/components/course/CourseCard";
 import { Breadcrumb } from "@/app/components/ui/Breadcrumb";
 import { Lock } from "@/app/components/ui/Icons";
@@ -15,13 +17,14 @@ interface PageParams {
   category: string;
 }
 
-export function generateStaticParams() {
-  return categories.map((category) => ({ category: category.id }));
+export async function generateStaticParams() {
+  const slugs = await listPublicCategorySlugs();
+  return slugs.map((category) => ({ category }));
 }
 
-export function generateMetadata({ params }: { params: PageParams }): Metadata {
+export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
   const locale = isLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
-  const category = categoryById(params.category);
+  const category = await getPublicCategory(params.category);
   if (!category) return {};
 
   return {
@@ -37,19 +40,21 @@ export function generateMetadata({ params }: { params: PageParams }): Metadata {
   };
 }
 
-export default function CategoryPage({ params }: { params: PageParams }) {
+export const revalidate = 120;
+export const dynamicParams = true;
+
+export default async function CategoryPage({ params }: { params: PageParams }) {
   if (!isLocale(params.locale)) notFound();
   const locale: Locale = params.locale;
 
-  const category = categoryById(params.category);
+  const category = await getPublicCategory(params.category);
   if (!category) notFound();
 
-  const list = coursesInCategory(category.id);
+  const list = await listPublishedCoursesInCategory(category.id);
   const isLive = category.status === "live";
 
   return (
     <main className="pt-[var(--nav-height)]">
-      {/* ------------------------------ Header ------------------------------ */}
       <section className="relative isolate overflow-hidden border-b border-ink-line">
         <Image
           src={category.image}
@@ -83,7 +88,6 @@ export default function CategoryPage({ params }: { params: PageParams }) {
           </span>
 
           <h1 className="heading-xl mt-5 text-balance">{t(category.title, locale)}</h1>
-          {/* The other language as a support line, matching the home page. */}
           <p
             lang={locale === "fr" ? "ar" : "fr"}
             className="mt-3 font-body text-lg text-cream-faint"
@@ -96,7 +100,6 @@ export default function CategoryPage({ params }: { params: PageParams }) {
         </div>
       </section>
 
-      {/* ------------------------------ Courses ----------------------------- */}
       <section className="shell py-16 md:py-24">
         {list.length > 0 ? (
           <>
