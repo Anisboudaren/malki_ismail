@@ -178,7 +178,7 @@ Guarantee line: 14-day refund, lifetime access, product in constant evolution.
 
 ### 5.10 Ambient music
 
-Optional homepage bed: YouTube embed of [this track](https://www.youtube.com/watch?v=30jrmzzgHLc), starting at **0:17**, looped, volume ~14%. A speaker button bottom-start mutes/unmutes. Browsers often block unmuted autoplay until the first tap or scroll. The file is **not** downloaded or rehosted.
+Optional homepage bed: YouTube embed of [this track](https://www.youtube.com/watch?v=bUwLsiq9TL8), starting at **0:55**, looped, volume ~14%. A speaker button bottom-start mutes/unmutes. Browsers often block unmuted autoplay until the first tap or scroll. The file is **not** downloaded or rehosted.
 
 ### 5.11 Footer (`#contact`)
 

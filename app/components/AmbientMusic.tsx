@@ -8,10 +8,10 @@ import { Speaker, SpeakerOff } from "./ui/Icons";
 
 /**
  * Homepage ambience via YouTube's embed player — the file is not downloaded
- * or rehosted. Track: https://www.youtube.com/watch?v=30jrmzzgHLc
+ * or rehosted. Track: https://www.youtube.com/watch?v=bUwLsiq9TL8
  */
-const VIDEO_ID = "30jrmzzgHLc";
-const START_AT = 17;
+const VIDEO_ID = "bUwLsiq9TL8";
+const START_AT = 55;
 const VOLUME = 14;
 
 type YTPlayer = {
