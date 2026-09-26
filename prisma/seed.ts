@@ -5,6 +5,7 @@ import { categories as staticCategories, featuredCourse } from "../content/conte
 const prisma = new PrismaClient();
 
 const SEEDED_ADMIN_EMAIL = "admin@malkiacademy.com";
+const EXTRA_ADMIN_EMAILS = ["anisboudaren2@gmail.com"];
 
 function parsePriceDzd(amount: string) {
   const n = Number(amount.replace(/\s/g, "").replace(/[^\d]/g, ""));
@@ -59,9 +60,11 @@ async function main() {
     });
   }
 
-  const adminEmails = [SEEDED_ADMIN_EMAIL, process.env.AUTH_ADMIN_EMAIL?.trim().toLowerCase()].filter(
-    (email): email is string => Boolean(email),
-  );
+  const adminEmails = [
+    SEEDED_ADMIN_EMAIL,
+    ...EXTRA_ADMIN_EMAILS,
+    process.env.AUTH_ADMIN_EMAIL?.trim().toLowerCase(),
+  ].filter((email, index, all): email is string => Boolean(email) && all.indexOf(email) === index);
 
   let teacherId: string | null = null;
   for (const email of adminEmails) {

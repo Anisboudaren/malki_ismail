@@ -23,7 +23,7 @@
     --cream-dim: 168 163 152; /* secondary text */
     --cream-faint: 108 104 97; /* tertiary / captions */
 
-    --nav-height: 6.5rem;
+    --nav-height: 4.5rem;
 
     /*
       Script-aware type. Components only ever use `font-display` / `font-body`;

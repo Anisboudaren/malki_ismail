@@ -12,14 +12,15 @@ import { pageArgs, pageCount, parsePage } from "@/lib/pagination";
 export default async function AdminOrders({
   searchParams,
 }: {
-  searchParams: { page?: string; status?: string; course?: string };
+  searchParams: { page?: string; status?: string; course?: string; q?: string };
 }) {
   const user = await requireRole(Role.ADMIN);
   const lang = (user.locale === "ar" ? "ar" : "fr") as Locale;
   const status = searchParams.status || "open";
   const courseId = searchParams.course || undefined;
+  const q = searchParams.q?.trim() || "";
   const { skip, take, page } = pageArgs(parsePage(searchParams.page));
-  const where = orderQueueWhere(status, courseId);
+  const where = orderQueueWhere(status, courseId, q);
 
   const [total, orders, courses] = await Promise.all([
     prisma.order.count({ where }),
@@ -39,20 +40,22 @@ export default async function AdminOrders({
   const extra = [
     status !== "open" ? `&status=${status}` : "",
     courseId ? `&course=${courseId}` : "",
+    q ? `&q=${encodeURIComponent(q)}` : "",
   ].join("");
 
   return (
     <div>
       <PageTitle title={t(dash.nav.orders, lang)} />
       <OrdersFilterBar
-        action="/admin/orders"
         status={status}
         courseId={courseId}
+        query={q}
         courses={courses}
         lang={lang}
-      />
-      <OrdersQueue orders={orders} lang={lang} showFiche />
-      <Pager page={page} pageCount={pageCount(total)} extra={extra} />
+      >
+        <OrdersQueue orders={orders} lang={lang} showFiche isAdmin />
+        <Pager page={page} pageCount={pageCount(total)} extra={extra} />
+      </OrdersFilterBar>
     </div>
   );
 }

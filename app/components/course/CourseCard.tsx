@@ -34,9 +34,11 @@ export default function CourseCard({
         <span className="absolute start-4 top-4 rounded-full bg-gold px-3 py-1 font-body text-[0.625rem] font-semibold uppercase tracking-widest text-ink">
           {t(course.category)}
         </span>
-        <span className="bidi-ltr absolute end-4 top-4 rounded-full bg-ink/80 px-2.5 py-1 font-body text-[0.6875rem] font-semibold text-gold">
-          {t(price.discountBadge)}
-        </span>
+        {price.strikeAmount ? (
+          <span className="bidi-ltr absolute end-4 top-4 rounded-full bg-ink/80 px-2.5 py-1 font-body text-[0.6875rem] font-semibold text-gold">
+            {t(price.discountBadge)}
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col p-6">
@@ -74,9 +76,11 @@ export default function CourseCard({
             <span className="font-body text-sm font-medium text-gold">
               {t(price.currency)}
             </span>
-            <span className="ms-1 font-body text-xs text-cream-faint line-through">
-              <span className="bidi-ltr">{price.strikeAmount}</span>
-            </span>
+            {price.strikeAmount ? (
+              <span className="ms-1 font-body text-xs text-cream-faint line-through">
+                <span className="bidi-ltr">{price.strikeAmount}</span>
+              </span>
+            ) : null}
           </p>
 
           <span className="inline-flex items-center gap-2 font-body text-sm font-semibold text-gold">

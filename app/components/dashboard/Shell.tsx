@@ -5,9 +5,11 @@ import { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { Role } from "@prisma/client";
 
+import { brand } from "@/content/content";
 import { dash } from "@/content/dashboard";
 import { navForRole, type DashItem } from "@/lib/dashboard-nav";
 import { t, type Locale } from "@/lib/i18n";
+import { homePath } from "@/lib/routes";
 import { logoutAction } from "@/app/actions/auth";
 import {
   Award,
@@ -15,6 +17,7 @@ import {
   Clipboard,
   Close,
   Compass,
+  Globe,
   Home,
   Inbox,
   Layout,
@@ -100,6 +103,50 @@ function NavLink({
   );
 }
 
+function LogoHomeLink({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center"
+      aria-label={`${brand.name} ${brand.nameAccent}`}
+    >
+      <BrandLogo variant="white" height={28} className="h-7 w-auto" />
+    </Link>
+  );
+}
+
+function WebsiteLink({
+  href,
+  lang,
+  compact,
+}: {
+  href: string;
+  lang: Locale;
+  compact?: boolean;
+}) {
+  const label = t(dash.nav.website, lang);
+  if (compact) {
+    return (
+      <Link
+        href={href}
+        aria-label={label}
+        className="grid h-11 w-11 place-items-center rounded-xl text-cream-dim transition-colors duration-300 ease-cinema hover:text-cream"
+      >
+        <Globe className="h-5 w-5" />
+      </Link>
+    );
+  }
+  return (
+    <Link
+      href={href}
+      className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-start font-body text-sm text-cream-dim transition-colors duration-300 ease-cinema hover:text-cream"
+    >
+      <Globe className="h-4 w-4" />
+      {label}
+    </Link>
+  );
+}
+
 export function DashboardShell({
   role,
   locale,
@@ -119,6 +166,7 @@ export function DashboardShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const lang = (locale === "ar" ? "ar" : "fr") as Locale;
   const { items, tabs } = navForRole(role);
+  const siteHref = homePath(lang);
   const display = name || email || "";
   const initial = display.trim().charAt(0).toUpperCase() || "M";
   const roleLabel =
@@ -142,7 +190,7 @@ export function DashboardShell({
     <div className="dash-app min-h-dvh bg-ink text-cream" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
       <div className="flex min-h-dvh w-full">
         <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-e border-ink-line bg-ink-soft p-5 lg:flex">
-          <BrandLogo variant="white" height={56} className="h-14 w-auto" />
+          <LogoHomeLink href={siteHref} />
           <div className="mt-8 flex items-center gap-3 rounded-2xl border border-ink-line bg-ink-card px-3 py-3">
             {avatarUrl ? (
               // User-provided avatar URLs (any host).
@@ -164,21 +212,25 @@ export function DashboardShell({
               <NavLink key={item.href} item={item} pathname={pathname} lang={lang} />
             ))}
           </nav>
-          <form action={logoutAction}>
-            <button
-              type="submit"
-              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-start font-body text-sm text-cream-dim transition-colors duration-300 ease-cinema hover:text-cream"
-            >
-              <LogOut className="h-4 w-4" />
-              {t(dash.nav.logout, lang)}
-            </button>
-          </form>
+          <div className="mt-4 border-t border-ink-line pt-3">
+            <WebsiteLink href={siteHref} lang={lang} />
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-start font-body text-sm text-cream-dim transition-colors duration-300 ease-cinema hover:text-cream"
+              >
+                <LogOut className="h-4 w-4" />
+                {t(dash.nav.logout, lang)}
+              </button>
+            </form>
+          </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex min-h-16 items-center justify-between gap-2 border-b border-ink-line bg-ink/80 px-4 backdrop-blur-md lg:hidden">
-            <BrandLogo variant="white" height={40} className="h-10 w-auto" />
+            <LogoHomeLink href={siteHref} />
             <div className="flex items-center gap-1">
+              <WebsiteLink href={siteHref} lang={lang} compact />
               <button
                 type="button"
                 aria-expanded={menuOpen}
@@ -211,7 +263,7 @@ export function DashboardShell({
           />
           <aside className="absolute inset-y-0 start-0 flex w-[min(20rem,88vw)] flex-col border-e border-ink-line bg-ink-soft p-4">
             <div className="mb-4 flex items-center justify-between">
-              <BrandLogo variant="white" height={40} className="h-10 w-auto" />
+              <LogoHomeLink href={siteHref} />
               <button
                 type="button"
                 aria-label="Fermer le menu"
@@ -226,6 +278,9 @@ export function DashboardShell({
                 <NavLink key={`drawer-${item.href}`} item={item} pathname={pathname} lang={lang} />
               ))}
             </nav>
+            <div className="mt-4 border-t border-ink-line pt-3">
+              <WebsiteLink href={siteHref} lang={lang} />
+            </div>
           </aside>
         </div>
       ) : null}

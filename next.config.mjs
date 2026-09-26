@@ -32,6 +32,7 @@ const nextConfig = {
       { source: "/", destination: "/fr", permanent: false },
       { source: "/inscription", destination: "/login", permanent: false },
       { source: "/:locale/inscription", destination: "/login", permanent: false },
+      { source: "/:locale/home-2", destination: "/:locale", permanent: false },
     ];
   },
 };

@@ -35,6 +35,10 @@ export function LessonPlayer({
   autoPlay = false,
   fill = false,
   publitioId,
+  startAt = 0,
+  onProgress,
+  onPause,
+  onEnded,
 }: {
   src: string;
   title: string;
@@ -42,10 +46,71 @@ export function LessonPlayer({
   autoPlay?: boolean;
   fill?: boolean;
   publitioId?: string | null;
+  startAt?: number;
+  /** Publitio's iframe only reports the end; exact % is available for non-Publitio files. */
+  onProgress?: (pct: number, positionSec: number) => void;
+  onPause?: () => void;
+  onEnded?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const tracking = Boolean(onProgress || onEnded);
   const embedSrc = publitioPlayerSrc(src, publitioId);
   const hlsSrc = !embedSrc && isHlsSrc(src) ? src : null;
+
+  const callbacks = useRef({ onProgress, onPause, onEnded, startAt });
+  callbacks.current = { onProgress, onPause, onEnded, startAt };
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || embedSrc) return;
+
+    const onMeta = () => {
+      const start = callbacks.current.startAt;
+      if (start > 0 && Number.isFinite(video.duration) && start < video.duration - 5) {
+        video.currentTime = start;
+      }
+    };
+    const onTime = () => {
+      const duration = video.duration;
+      if (!Number.isFinite(duration) || duration <= 0) return;
+      const pct = Math.min(100, Math.floor((video.currentTime / duration) * 100));
+      callbacks.current.onProgress?.(pct, Math.floor(video.currentTime));
+    };
+    const onPauseEvt = () => callbacks.current.onPause?.();
+    const onEndedEvt = () => {
+      callbacks.current.onProgress?.(100, Math.floor(video.duration || 0));
+      callbacks.current.onEnded?.();
+    };
+    video.addEventListener("loadedmetadata", onMeta);
+    video.addEventListener("timeupdate", onTime);
+    video.addEventListener("pause", onPauseEvt);
+    video.addEventListener("ended", onEndedEvt);
+    return () => {
+      video.removeEventListener("loadedmetadata", onMeta);
+      video.removeEventListener("timeupdate", onTime);
+      video.removeEventListener("pause", onPauseEvt);
+      video.removeEventListener("ended", onEndedEvt);
+    };
+  }, [embedSrc]);
+
+  useEffect(() => {
+    if (!embedSrc || !tracking) return;
+    const onMessage = (event: MessageEvent) => {
+      let host = "";
+      try {
+        host = new URL(event.origin).hostname;
+      } catch {
+        return;
+      }
+      if (!host.endsWith("publit.io")) return;
+      const data = event.data as { event_id?: string } | null;
+      if (data?.event_id !== "publitio_video_ended") return;
+      callbacks.current.onProgress?.(100, 0);
+      callbacks.current.onEnded?.();
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [embedSrc, tracking]);
 
   useEffect(() => {
     const video = videoRef.current;

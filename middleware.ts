@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { dashboardHome, type AppRole } from "@/lib/dashboard-home";
+import { afterLoginPath, dashboardHome, type AppRole } from "@/lib/dashboard-home";
 import { getEdgeSession } from "@/lib/auth-edge";
 
 const ROLE_PREFIX: Record<string, AppRole> = {
@@ -25,7 +25,8 @@ export async function middleware(req: NextRequest) {
 
   if (pathname === "/login" || pathname.startsWith("/login/")) {
     if (session && !session.suspended) {
-      return NextResponse.redirect(new URL(dashboardHome(session.role), req.url));
+      const next = afterLoginPath(req.nextUrl.searchParams.get("next"), session.role);
+      return NextResponse.redirect(new URL(next, req.url));
     }
     return NextResponse.next();
   }
@@ -34,7 +35,7 @@ export async function middleware(req: NextRequest) {
 
   if (!session || session.suspended) {
     const login = new URL("/login", req.url);
-    login.searchParams.set("next", pathname);
+    login.searchParams.set("next", pathname + req.nextUrl.search);
     return NextResponse.redirect(login);
   }
 

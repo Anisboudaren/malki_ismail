@@ -2,17 +2,17 @@ import Image from "next/image";
 
 import { brand } from "@/content/content";
 
-export const LOGO_WHITE = "/logos/full logo-malki-academy white.png";
-export const LOGO_DARK = "/logos/full logo-malki-academy dark.png";
+export const LOGO_WHITE = "/logos/malki-academy-white.png";
+export const LOGO_DARK = "/logos/malki-academy-dark.png";
 export const LOGO_FAVICON = "/logos/favicon malki-academy dark.png";
 
-/** Native wordmark ratio after trimming the PNG padding (940 × 662). */
-const LOGO_ASPECT = 940 / 662;
+/** Native ratio of the white wordmark PNG (2370 × 716). */
+const LOGO_ASPECT = 2370 / 716;
 
 export function BrandLogo({
   variant = "white",
   className,
-  height = 88,
+  height = 28,
   priority = false,
 }: {
   variant?: "white" | "dark";
@@ -27,7 +27,7 @@ export function BrandLogo({
       alt={`${brand.name} ${brand.nameAccent}`}
       width={Math.round(height * LOGO_ASPECT)}
       height={height}
-      className={className ?? "h-[5.5rem] w-auto"}
+      className={className ?? "h-7 w-auto"}
       style={{ height, width: "auto" }}
       priority={priority}
     />

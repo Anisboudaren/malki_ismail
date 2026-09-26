@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 
-import { plans, pricingSection, type Plan } from "@/content/content";
+import { plans, pricingSection, type Course, type Plan } from "@/content/content";
 import { useT } from "@/lib/LocaleProvider";
 import { coursePath } from "@/lib/routes";
 import { ArrowRight, Check } from "./ui/Icons";
@@ -10,7 +10,27 @@ import { PriceFigure } from "./ui/PriceFigure";
 import { RevealGroup, revealItem } from "./ui/Reveal";
 import { ButtonLink, Section, SectionHeader } from "./ui/Primitives";
 
-export default function Pricing() {
+/** The single-course plan mirrors the live course price, promo and programme. */
+function withLiveCourse(plan: Plan, course?: Course): Plan {
+  if (!course || plan.courseSlug !== course.slug) return plan;
+  const modules = course.curriculum.length;
+  const lessons = course.curriculum.reduce((n, mod) => n + mod.lessons.length, 0);
+  return {
+    ...plan,
+    price: course.price.amount,
+    strikePrice: course.price.strikeAmount || undefined,
+    note: course.price.note,
+    features: [
+      {
+        fr: `${modules} module${modules > 1 ? "s" : ""} · ${lessons} leçons vidéo`,
+        ar: `${modules} وحدات · ${lessons} محاضرة فيديو`,
+      },
+      ...plan.features.slice(1),
+    ],
+  };
+}
+
+export default function Pricing({ course }: { course?: Course }) {
   const { t } = useT();
 
   return (
@@ -25,7 +45,7 @@ export default function Pricing() {
 
         <RevealGroup className="mx-auto mt-16 grid max-w-4xl gap-6 md:grid-cols-2">
           {plans.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} />
+            <PlanCard key={plan.id} plan={withLiveCourse(plan, course)} />
           ))}
         </RevealGroup>
 

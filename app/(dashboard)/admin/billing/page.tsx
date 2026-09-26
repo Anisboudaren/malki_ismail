@@ -17,6 +17,7 @@ import {
 } from "@/lib/billing";
 import { EmptyState, PageTitle, Pager, StatCard, btnGhost } from "@/app/components/dashboard/ui";
 import { GrantAccessForm, ManualOrderForm, MarkPaidForm, RefundForm } from "@/app/components/dashboard/BillingActions";
+import { OrderStatusBadge } from "@/app/components/dashboard/OrderStatusSelect";
 import { pageArgs, pageCount, parsePage } from "@/lib/pagination";
 
 const STATUSES = ALL_ORDER_STATUSES;
@@ -144,7 +145,7 @@ export default async function AdminBilling({
                 <p className="mt-1 font-body text-xs text-cream-dim">{order.course.titleFr}</p>
                 <p className="mt-1 font-body text-sm text-cream">{formatDzd(order.amountDzd, lang)}</p>
                 <p className="mt-1 font-body text-xs text-cream-faint">
-                  {orderStatusLabel(order.status, lang)} · {orderSourceLabel(order.source, lang)}
+                  <OrderStatusBadge status={order.status} lang={lang} /> · {orderSourceLabel(order.source, lang)}
                 </p>
                 <p className="mt-1 font-body text-xs text-cream-faint">
                   {order.createdAt.toLocaleString(lang === "ar" ? "ar-DZ" : "fr-FR")}
@@ -195,7 +196,9 @@ export default async function AdminBilling({
                     </td>
                     <td className="px-4 py-3 text-cream-dim">{order.course.titleFr}</td>
                     <td className="px-4 py-3 tabular-nums">{formatDzd(order.amountDzd, lang)}</td>
-                    <td className="px-4 py-3">{orderStatusLabel(order.status, lang)}</td>
+                    <td className="px-4 py-3">
+                      <OrderStatusBadge status={order.status} lang={lang} />
+                    </td>
                     <td className="px-4 py-3 text-cream-faint">{orderSourceLabel(order.source, lang)}</td>
                     <td className="px-4 py-3 text-cream-faint">
                       {order.createdAt.toLocaleDateString(lang === "ar" ? "ar-DZ" : "fr-FR")}

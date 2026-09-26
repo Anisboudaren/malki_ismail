@@ -1,19 +1,15 @@
 import Link from "next/link";
-import { OrderStatus } from "@prisma/client";
 
-import { saveOrderNote, updateOrderPipeline } from "@/app/actions/orders";
-import { MarkPaidForm } from "@/app/components/dashboard/BillingActions";
-import { ConfirmSubmit } from "@/app/components/dashboard/ConfirmSubmit";
+import { saveOrderNote } from "@/app/actions/orders";
 import { OrderContactButtons } from "@/app/components/dashboard/OrderContactButtons";
+import { OrderStatusSelect } from "@/app/components/dashboard/OrderStatusSelect";
 import { EmptyState, btnGhost, inputClass } from "@/app/components/dashboard/ui";
 import { dash } from "@/content/dashboard";
 import {
   displayOrderName,
   formatDzd,
   handlerName,
-  OPEN_STATUSES,
   orderSourceLabel,
-  orderStatusLabel,
   type QueueOrder,
 } from "@/lib/billing";
 import { t, type Locale } from "@/lib/i18n";
@@ -23,10 +19,12 @@ export function OrdersQueue({
   orders,
   lang,
   showFiche = false,
+  isAdmin = false,
 }: {
   orders: QueueOrder[];
   lang: Locale;
   showFiche?: boolean;
+  isAdmin?: boolean;
 }) {
   if (orders.length === 0) {
     return (
@@ -47,9 +45,16 @@ export function OrdersQueue({
             <p className="mt-1 font-body text-xs text-cream-faint" dir="ltr">
               {order.whatsapp || "—"}
             </p>
-            <p className="mt-1 font-body text-xs text-cream-faint">
-              {orderStatusLabel(order.status, lang)} · {orderSourceLabel(order.source, lang)}
-            </p>
+            <div className="mt-3">
+              <OrderStatusSelect
+                orderId={order.id}
+                status={order.status}
+                needsEmail={!order.userId}
+                lang={lang}
+                isAdmin={isAdmin}
+              />
+            </div>
+            <p className="mt-2 font-body text-xs text-cream-faint">{orderSourceLabel(order.source, lang)}</p>
             <p className="mt-1 font-body text-xs text-cream-faint">
               {order.createdAt.toLocaleString(lang === "ar" ? "ar-DZ" : "fr-FR")}
             </p>
@@ -61,7 +66,7 @@ export function OrdersQueue({
                 courseTitle={order.course.titleFr}
               />
             </div>
-            <OrderPipelineActions order={order} showFiche={showFiche} />
+            <OrderExtras order={order} showFiche={showFiche} />
           </li>
         ))}
       </ul>
@@ -91,7 +96,13 @@ export function OrdersQueue({
                 <td className="px-4 py-3 text-cream-dim">{order.course.titleFr}</td>
                 <td className="px-4 py-3 tabular-nums">{formatDzd(order.amountDzd, lang)}</td>
                 <td className="px-4 py-3">
-                  {orderStatusLabel(order.status, lang)}
+                  <OrderStatusSelect
+                    orderId={order.id}
+                    status={order.status}
+                    needsEmail={!order.userId}
+                    lang={lang}
+                    isAdmin={isAdmin}
+                  />
                   <p className="mt-1 text-xs text-cream-faint">{orderSourceLabel(order.source, lang)}</p>
                 </td>
                 <td className="px-4 py-3 text-cream-faint">
@@ -106,7 +117,7 @@ export function OrdersQueue({
                     whatsapp={order.whatsapp}
                     courseTitle={order.course.titleFr}
                   />
-                  <OrderPipelineActions order={order} showFiche={showFiche} compact />
+                  <OrderExtras order={order} showFiche={showFiche} compact />
                 </td>
               </tr>
             ))}
@@ -128,7 +139,7 @@ function OrderHandlers({ order }: { order: QueueOrder }) {
   );
 }
 
-function OrderPipelineActions({
+function OrderExtras({
   order,
   showFiche,
   compact,
@@ -137,33 +148,8 @@ function OrderPipelineActions({
   showFiche?: boolean;
   compact?: boolean;
 }) {
-  const open = OPEN_STATUSES.includes(order.status);
   return (
     <div className={`flex flex-wrap gap-2 ${compact ? "mt-3" : "mt-3"}`}>
-      {open ? (
-        <>
-          {order.status !== OrderStatus.CONTACTED ? (
-            <form action={asFormAction(updateOrderPipeline.bind(null, order.id, OrderStatus.CONTACTED))}>
-              <button type="submit" className={btnGhost}>
-                Contacté
-              </button>
-            </form>
-          ) : null}
-          {order.status !== OrderStatus.NO_ANSWER ? (
-            <form action={asFormAction(updateOrderPipeline.bind(null, order.id, OrderStatus.NO_ANSWER))}>
-              <button type="submit" className={btnGhost}>
-                Sans réponse
-              </button>
-            </form>
-          ) : null}
-          <MarkPaidForm orderId={order.id} needsEmail={!order.userId} />
-          <ConfirmSubmit
-            action={updateOrderPipeline.bind(null, order.id, OrderStatus.CANCELED)}
-            message="Annuler cette commande ? L’accès ne sera pas ouvert."
-            label="Annuler"
-          />
-        </>
-      ) : null}
       {showFiche && order.user ? (
         <Link href={`/admin/users/${order.user.id}`} className={btnGhost}>
           Fiche

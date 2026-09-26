@@ -20,6 +20,11 @@ function asList(value: unknown): L10n[] {
     .filter((row): row is L10n => Boolean(row && row.fr));
 }
 
+/** Same spacing as the static catalogue ("40 000"), with a plain space the fonts render everywhere. */
+function formatAmount(value: number) {
+  return value.toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
+}
+
 export type PublicCourse = StaticCourse & {
   description?: L10n;
   requirements?: L10n[];
@@ -46,7 +51,8 @@ export async function getPublicCourse(slug: string): Promise<PublicCourse | null
 
   const outcomes = asList(db.outcomes);
   const requirements = asList(db.requirements);
-  const currency = { fr: db.currency || "DA", ar: db.currency === "DZD" ? "دج" : db.currency };
+  const isDinar = !db.currency || db.currency === "DZD" || db.currency === "DA";
+  const currency = isDinar ? { fr: "DA", ar: "دج" } : { fr: db.currency, ar: db.currency };
   const levelLabel =
     db.level === "advanced"
       ? { fr: "Avancé", ar: "متقدم" }
@@ -58,8 +64,27 @@ export async function getPublicCourse(slug: string): Promise<PublicCourse | null
   const lessonCount = db.modules.reduce((n, mod) => n + mod.lessons.length, 0);
 
   const base = fallback ?? featuredCourse;
-  const priceAmount = db.priceDzd ? db.priceDzd.toLocaleString("fr-FR") : base.price.amount;
-  const strike = db.priceStrikeDzd ? db.priceStrikeDzd.toLocaleString("fr-FR") : base.price.strikeAmount;
+  const priceAmount = db.priceDzd ? formatAmount(db.priceDzd) : base.price.amount;
+  const hasPromo = Boolean(db.priceDzd && db.priceStrikeDzd && db.priceStrikeDzd > db.priceDzd);
+  const discount = hasPromo
+    ? Math.round((1 - (db.priceDzd as number) / (db.priceStrikeDzd as number)) * 100)
+    : 0;
+  const strike = db.priceDzd
+    ? hasPromo
+      ? formatAmount(db.priceStrikeDzd as number)
+      : ""
+    : base.price.strikeAmount;
+  const discountBadge = db.priceDzd
+    ? { fr: `-${discount} %`, ar: `-${discount}٪` }
+    : base.price.discountBadge;
+  const priceNote = db.priceDzd
+    ? hasPromo
+      ? {
+          fr: `Prix promo, -${discount} % sur le tarif normal`,
+          ar: `سعر ترويجي، خصم ${discount}٪ عن السعر العادي`,
+        }
+      : { fr: "Paiement unique · accès à vie", ar: "دفع مرة واحدة · وصول مدى الحياة" }
+    : base.price.note;
 
   return {
     ...base,
@@ -81,6 +106,8 @@ export async function getPublicCourse(slug: string): Promise<PublicCourse | null
       ...base.price,
       amount: priceAmount,
       strikeAmount: strike,
+      discountBadge,
+      note: priceNote,
       currency,
     },
     learn: outcomes.length ? outcomes : base.learn,

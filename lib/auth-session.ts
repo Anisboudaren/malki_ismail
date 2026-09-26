@@ -13,6 +13,10 @@ const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const SESSION_DAYS = 30;
 export const SEEDED_ADMIN_EMAIL = "admin@malkiacademy.com";
+const SEEDED_ADMIN_EMAILS = new Set([
+  SEEDED_ADMIN_EMAIL,
+  "anisboudaren2@gmail.com",
+]);
 
 export function requestMeta() {
   const h = headers();
@@ -161,7 +165,7 @@ export async function touchSession(userId: string) {
 
 function isSeededAdmin(email: string) {
   const extra = process.env.AUTH_ADMIN_EMAIL?.trim().toLowerCase();
-  return email === SEEDED_ADMIN_EMAIL || (extra ? email === extra : false);
+  return SEEDED_ADMIN_EMAILS.has(email) || (extra ? email === extra : false);
 }
 
 export async function upsertLoginUser(email: string) {

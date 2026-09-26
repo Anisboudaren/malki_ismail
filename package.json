@@ -16,7 +16,8 @@
     "db:studio": "dotenv -e .env.local -- prisma studio",
     "frames:extract": "node scripts/extract-frames.mjs",
     "frames": "node scripts/prepare-frames.mjs",
-    "frames:upload": "node scripts/upload-media.mjs"
+    "frames:upload": "node scripts/upload-media.mjs",
+    "video:hero": "node scripts/compress-hero-video.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

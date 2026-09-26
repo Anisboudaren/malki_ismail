@@ -1,6 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
+import { isLocale } from "@/lib/i18n";
+import { coursePath } from "@/lib/routes";
 import { requireRole } from "@/lib/require-user";
 import { Role } from "@prisma/client";
 import { pick } from "@/lib/dashboard-nav";
@@ -25,21 +27,33 @@ export default async function StudentPlayer({
       },
     },
   });
-  if (!enrollment) notFound();
+  if (!enrollment) {
+    const exists = await prisma.course.findUnique({
+      where: { slug: params.slug },
+      select: { id: true },
+    });
+    if (!exists) notFound();
+    redirect(coursePath(isLocale(user.locale) ? user.locale : "fr", params.slug));
+  }
 
   const lessonIds = enrollment.course.modules.flatMap((mod) =>
     mod.lessons.map((lesson) => lesson.id),
   );
-  const [progress, notes] = await Promise.all([
+  const [progress, notes, views] = await Promise.all([
     prisma.lessonProgress.findMany({
       where: { userId: user.id, lessonId: { in: lessonIds } },
     }),
     prisma.lessonNote.findMany({
       where: { userId: user.id, lessonId: { in: lessonIds } },
     }),
+    prisma.lessonView.findMany({
+      where: { userId: user.id, lessonId: { in: lessonIds } },
+      select: { lessonId: true, watchedPct: true, positionSec: true },
+    }),
   ]);
   const done = new Set(progress.map((row) => row.lessonId));
   const noteMap = new Map(notes.map((row) => [row.lessonId, row.body]));
+  const viewMap = new Map(views.map((row) => [row.lessonId, row]));
 
   const lessons = enrollment.course.modules.flatMap((mod) =>
     mod.lessons.map((lesson) => ({
@@ -50,6 +64,8 @@ export default async function StudentPlayer({
       publitioId: lesson.media?.publitioId ?? null,
       completed: done.has(lesson.id),
       note: noteMap.get(lesson.id) ?? "",
+      watchedPct: viewMap.get(lesson.id)?.watchedPct ?? 0,
+      positionSec: viewMap.get(lesson.id)?.positionSec ?? 0,
       moduleTitle: pick(mod.titleFr, mod.titleAr, user.locale),
     })),
   );

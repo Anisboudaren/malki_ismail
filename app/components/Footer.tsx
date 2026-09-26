@@ -26,7 +26,7 @@ export default function Footer() {
                 className="inline-flex items-center"
                 aria-label={`${brand.name} ${brand.nameAccent}`}
               >
-                <BrandLogo variant="white" height={96} className="h-24 w-auto" />
+                <BrandLogo variant="white" height={36} className="h-9 w-auto" />
               </a>
               <p className="mt-5 max-w-sm font-body text-sm leading-relaxed text-cream-dim">
                 {t(footer.blurb)}

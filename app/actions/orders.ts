@@ -13,7 +13,7 @@ import { getAuthUser, requireOrderAgent, requireRole } from "@/lib/require-user"
 import { digits } from "@/lib/phone";
 import { prisma } from "@/lib/prisma";
 import { flash } from "@/lib/save-result";
-import { OPEN_STATUSES } from "@/lib/billing";
+import { AGENT_PIPELINE_STATUSES, OPEN_STATUSES } from "@/lib/billing";
 
 function revalidateBilling(courseId?: string, userId?: string | null) {
   revalidatePath("/admin/billing");
@@ -128,8 +128,8 @@ export async function markOrderPaid(orderId: string, formData?: FormData) {
   const agent = await requireOrderAgent();
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) return flash({ ok: false, message: "Commande introuvable." });
-  if (!OPEN_STATUSES.includes(order.status)) {
-    return flash({ ok: false, message: "Seules les commandes ouvertes peuvent être marquées payées." });
+  if (!AGENT_PIPELINE_STATUSES.includes(order.status)) {
+    return flash({ ok: false, message: "Seules les commandes du pipeline peuvent être marquées payées." });
   }
 
   let userId = order.userId;
@@ -191,6 +191,66 @@ export async function refundOrder(orderId: string, formData: FormData) {
     message: revoke
       ? "Remboursé et accès retiré."
       : "Remboursé. L’accès au cours est conservé.",
+  });
+}
+
+const REVERT_TARGETS: OrderStatus[] = [
+  OrderStatus.PENDING,
+  OrderStatus.CANCELED,
+  OrderStatus.REFUNDED,
+];
+
+/** Admin undo of a paid/offered order: moves it back and removes course access. */
+export async function revertOrderAccess(orderId: string, target: OrderStatus) {
+  await requireRole(Role.ADMIN);
+  if (!REVERT_TARGETS.includes(target)) {
+    return flash({ ok: false, message: "Statut non autorisé." });
+  }
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) return flash({ ok: false, message: "Commande introuvable." });
+  if (order.status !== OrderStatus.PAID && order.status !== OrderStatus.COMP) {
+    return flash({ ok: false, message: "Seules les commandes payées ou offertes peuvent être annulées ici." });
+  }
+
+  let revoked = false;
+  if (order.userId) {
+    const otherGrant = await prisma.order.findFirst({
+      where: {
+        id: { not: order.id },
+        userId: order.userId,
+        courseId: order.courseId,
+        status: { in: [OrderStatus.PAID, OrderStatus.COMP] },
+      },
+      select: { id: true },
+    });
+    if (!otherGrant) {
+      await revokeEnrollment(order.userId, order.courseId);
+      revoked = true;
+    }
+  }
+
+  await prisma.order.update({
+    where: { id: orderId },
+    data: {
+      status: target,
+      ...(target === OrderStatus.PENDING ? { confirmedAt: null, confirmedById: null } : {}),
+    },
+  });
+  revalidateBilling(order.courseId, order.userId);
+  const course = await prisma.course.findUnique({
+    where: { id: order.courseId },
+    select: { slug: true },
+  });
+  if (course) revalidatePath(`/student/courses/${course.slug}`);
+  revalidatePath("/student/courses");
+
+  return flash({
+    ok: true,
+    message: revoked
+      ? "Statut modifié. Accès au cours retiré."
+      : order.userId
+        ? "Statut modifié. L’élève garde l’accès via une autre commande payée."
+        : "Statut modifié.",
   });
 }
 
@@ -296,35 +356,32 @@ export async function createManualOrder(formData: FormData) {
   });
 }
 
-const PIPELINE: OrderStatus[] = [
-  OrderStatus.PENDING,
-  OrderStatus.CONTACTED,
-  OrderStatus.NO_ANSWER,
-  OrderStatus.CANCELED,
-];
-
 export async function updateOrderPipeline(orderId: string, status: OrderStatus, formData?: FormData) {
   const agent = await requireOrderAgent();
   if (status === OrderStatus.PAID) return markOrderPaid(orderId, formData);
-  if (!PIPELINE.includes(status) || status === OrderStatus.PENDING) {
+  if (!AGENT_PIPELINE_STATUSES.includes(status)) {
     return flash({ ok: false, message: "Statut non autorisé." });
   }
 
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) return flash({ ok: false, message: "Commande introuvable." });
-  if (!PIPELINE.includes(order.status) && !OPEN_STATUSES.includes(order.status)) {
+  if (!AGENT_PIPELINE_STATUSES.includes(order.status)) {
     return flash({ ok: false, message: "Cette commande ne peut plus être mise à jour ici." });
+  }
+  if (order.status === status) {
+    return flash({ ok: true, message: "Statut inchangé." });
   }
 
   const note = formData ? String(formData.get("note") ?? "").trim() : "";
   const now = new Date();
+  const touchedContact = status === OrderStatus.CONTACTED || status === OrderStatus.NO_ANSWER;
   await prisma.order.update({
     where: { id: orderId },
     data: {
       status,
       note: note || order.note,
-      contactedAt: order.contactedAt ?? now,
-      contactedById: order.contactedById ?? agent.id,
+      contactedAt: touchedContact ? (order.contactedAt ?? now) : order.contactedAt,
+      contactedById: touchedContact ? (order.contactedById ?? agent.id) : order.contactedById,
     },
   });
   revalidateBilling(order.courseId, order.userId);
@@ -335,7 +392,9 @@ export async function updateOrderPipeline(orderId: string, status: OrderStatus, 
         ? "Marqué contacté."
         : status === OrderStatus.NO_ANSWER
           ? "Sans réponse — à rappeler."
-          : "Commande annulée.",
+          : status === OrderStatus.PENDING
+            ? "Remis en nouveau."
+            : "Statut mis à jour.",
   });
 }
 

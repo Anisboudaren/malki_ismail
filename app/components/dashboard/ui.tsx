@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function PageTitle({
@@ -177,17 +178,17 @@ export function Pager({
   return (
     <nav className="mt-6 flex flex-wrap items-center justify-center gap-2">
       {page > 1 ? (
-        <a href={href(page - 1)} className={btnGhost}>
+        <Link href={href(page - 1)} className={btnGhost}>
           ←
-        </a>
+        </Link>
       ) : null}
       <span className="font-body text-sm text-cream-dim">
         {page} / {pageCount}
       </span>
       {page < pageCount ? (
-        <a href={href(page + 1)} className={btnGhost}>
+        <Link href={href(page + 1)} className={btnGhost}>
           →
-        </a>
+        </Link>
       ) : null}
     </nav>
   );

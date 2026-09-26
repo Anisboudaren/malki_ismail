@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { categoryPath, coursePath, homePath } from "@/lib/routes";
 import CourseCurriculum from "@/app/components/course/CourseCurriculum";
 import { EnrolCta } from "@/app/components/course/EnrolCta";
+import { StickyEnrolBar } from "@/app/components/course/StickyEnrolBar";
 import { Breadcrumb } from "@/app/components/ui/Breadcrumb";
 import { Check, Star, Users } from "@/app/components/ui/Icons";
 import { PriceFigure } from "@/app/components/ui/PriceFigure";
@@ -285,7 +286,10 @@ export default async function CoursePage({ params }: { params: PageParams }) {
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">
-          <div className="rounded-2xl border border-gold-muted/30 bg-ink-card p-7">
+          <div
+            id="inscription"
+            className="scroll-mt-28 rounded-2xl border border-gold-muted/30 bg-ink-card p-7"
+          >
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
               <PriceFigure
                 value={price.amount}
@@ -321,6 +325,7 @@ export default async function CoursePage({ params }: { params: PageParams }) {
               enrolled={enrolled}
               pending={pendingOrder}
               playerHref={enrolled ? `/student/courses/${course.slug}` : undefined}
+              courseSlug={course.slug}
             />
 
             <dl className="mt-7 space-y-px border-t border-ink-line pt-1">
@@ -351,6 +356,22 @@ export default async function CoursePage({ params }: { params: PageParams }) {
           </div>
         </aside>
       </div>
+      {record && !pendingOrder ? (
+        <StickyEnrolBar
+          targetId="inscription"
+          label={
+            enrolled
+              ? locale === "ar"
+                ? "فتح الدورة"
+                : "Accéder au cours"
+              : t(courseUi.enrol, locale)
+          }
+          amount={price.amount}
+          currency={t(price.currency, locale)}
+          strikeAmount={price.strikeAmount}
+          playerHref={enrolled ? `/student/courses/${course.slug}` : undefined}
+        />
+      ) : null}
     </main>
   );
 }

@@ -1,22 +1,18 @@
-import { OrderSource, OrderStatus, Prisma } from "@prisma/client";
+import { OrderStatus, Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { ALL_ORDER_STATUSES, OPEN_STATUSES } from "@/lib/order-status";
 
-export const PAID_STATUSES: OrderStatus[] = [OrderStatus.PAID];
-export const OPEN_STATUSES: OrderStatus[] = [
-  OrderStatus.PENDING,
-  OrderStatus.CONTACTED,
-  OrderStatus.NO_ANSWER,
-];
-export const ALL_ORDER_STATUSES: OrderStatus[] = [
-  OrderStatus.PENDING,
-  OrderStatus.CONTACTED,
-  OrderStatus.NO_ANSWER,
-  OrderStatus.PAID,
-  OrderStatus.COMP,
-  OrderStatus.CANCELED,
-  OrderStatus.REFUNDED,
-];
+export {
+  PAID_STATUSES,
+  OPEN_STATUSES,
+  AGENT_PIPELINE_STATUSES,
+  AGENT_SETTABLE_STATUSES,
+  ALL_ORDER_STATUSES,
+  orderStatusLabel,
+  orderStatusClass,
+  orderSourceLabel,
+} from "@/lib/order-status";
 
 export function monthStart(date = new Date()) {
   return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -31,29 +27,33 @@ export function formatDzd(amount: number, locale: "fr" | "ar" = "fr") {
   return locale === "ar" ? `${formatted} دج` : `${formatted} DA`;
 }
 
-export function orderStatusLabel(status: OrderStatus, locale: "fr" | "ar" = "fr") {
-  const map: Record<OrderStatus, { fr: string; ar: string }> = {
-    PENDING: { fr: "Nouveau", ar: "جديد" },
-    CONTACTED: { fr: "Contacté", ar: "تم التواصل" },
-    NO_ANSWER: { fr: "Sans réponse", ar: "لا رد" },
-    PAID: { fr: "Payé", ar: "مدفوع" },
-    COMP: { fr: "Offert", ar: "مجاني" },
-    CANCELED: { fr: "Annulé", ar: "ملغى" },
-    REFUNDED: { fr: "Remboursé", ar: "مسترد" },
-  };
-  return map[status][locale];
+/** Local part of a phone number, so 0555…, +213555… and 555… all match. */
+function phoneCore(query: string) {
+  const onlyDigits = query.replace(/\D/g, "");
+  return onlyDigits.replace(/^00/, "").replace(/^213/, "").replace(/^0/, "");
 }
 
-export function orderSourceLabel(source: OrderSource, locale: "fr" | "ar" = "fr") {
-  const map: Record<OrderSource, { fr: string; ar: string }> = {
-    ACCOUNT_REQUEST: { fr: "Demande compte", ar: "طلب حساب" },
-    GUEST_ORDER: { fr: "Commande invité", ar: "طلب زائر" },
-    MANUAL_GRANT: { fr: "Accès manuel", ar: "منح يدوي" },
+function orderSearchWhere(query: string): Prisma.OrderWhereInput {
+  const text = { contains: query, mode: Prisma.QueryMode.insensitive };
+  const phone = phoneCore(query);
+  return {
+    OR: [
+      { name: text },
+      { email: text },
+      { user: { is: { name: text } } },
+      { user: { is: { email: text } } },
+      { course: { is: { titleFr: text } } },
+      { course: { is: { titleAr: text } } },
+      ...(phone.length >= 3 ? [{ whatsapp: { contains: phone } }] : []),
+    ],
   };
-  return map[source][locale];
 }
 
-export function orderQueueWhere(statusParam?: string, courseId?: string) {
+export function orderQueueWhere(
+  statusParam?: string,
+  courseId?: string,
+  search?: string,
+): Prisma.OrderWhereInput {
   const status =
     !statusParam || statusParam === "open"
       ? { status: { in: OPEN_STATUSES } }
@@ -62,9 +62,11 @@ export function orderQueueWhere(statusParam?: string, courseId?: string) {
         : ALL_ORDER_STATUSES.includes(statusParam as OrderStatus)
           ? { status: statusParam as OrderStatus }
           : { status: { in: OPEN_STATUSES } };
+  const query = search?.trim().slice(0, 100);
   return {
     ...status,
     ...(courseId ? { courseId } : {}),
+    ...(query ? orderSearchWhere(query) : {}),
   };
 }
 

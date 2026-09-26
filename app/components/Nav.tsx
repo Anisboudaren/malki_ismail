@@ -69,7 +69,7 @@ export default function Nav({ account = null }: { account?: NavAccount | null })
           className="flex items-center"
           aria-label={`${brand.name} ${brand.nameAccent}`}
         >
-          <BrandLogo variant="white" height={88} priority className="h-[5.5rem] w-auto" />
+          <BrandLogo variant="white" height={28} priority className="h-7 w-auto" />
         </Link>
 
         <nav className="hidden items-center gap-9 lg:flex">

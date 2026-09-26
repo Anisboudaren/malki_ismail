@@ -8,9 +8,10 @@ build/
 .cursor/
 .qc-compare.png
 frames-source/
-*.mp4
+public/vidoes/
 public/sequence/
 public/hero-fallback.webp
 public/still-*.webp
 
 .env*
+order-export-*.csv

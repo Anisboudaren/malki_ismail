@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { sessionCookieName } from "@/lib/auth-cookie";
-import { dashboardHome } from "@/lib/dashboard-home";
+import { afterLoginPath } from "@/lib/dashboard-home";
 import {
   clearSessionCookie,
   consumeLoginCode,
@@ -31,7 +31,7 @@ function normalizeCode(value: unknown) {
 
 export type RequestCodeResult =
   | { ok: true }
-  | { ok: false; reason: "invalid" | "rate"; wait?: number };
+  | { ok: false; reason: "invalid" | "rate" | "email"; wait?: number };
 
 export async function requestLoginCode(
   formData: FormData,
@@ -42,8 +42,17 @@ export async function requestLoginCode(
   const issued = await issueLoginCode(email);
   if (!issued.ok) return { ok: false, reason: "rate", wait: issued.wait };
 
-  await sendLoginCodeEmail(email, issued.code);
-  redirect(`/login/verify?email=${encodeURIComponent(email)}`);
+  try {
+    await sendLoginCodeEmail(email, issued.code);
+  } catch (error) {
+    console.error("[auth] login code email failed", error);
+    return { ok: false, reason: "email" };
+  }
+  const next = String(formData.get("next") ?? "").trim();
+  const nextQuery = next.startsWith("/") && !next.startsWith("//")
+    ? `&next=${encodeURIComponent(next)}`
+    : "";
+  redirect(`/login/verify?email=${encodeURIComponent(email)}${nextQuery}`);
 }
 
 export type VerifyCodeResult =
@@ -72,7 +81,7 @@ export async function verifyLoginCode(
     await sendNewLoginEmail(user.user.email, session.meta);
   }
 
-  redirect(dashboardHome(user.user.role));
+  redirect(afterLoginPath(formData.get("next"), user.user.role));
 }
 
 export async function logoutAction() {

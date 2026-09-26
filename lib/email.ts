@@ -14,6 +14,20 @@ const resend = process.env.RESEND_API_KEY
 
 const from = process.env.EMAIL_FROM ?? "Malki Academy <noreply@localhost>";
 
+async function sendResendEmail(
+  payload: Parameters<NonNullable<typeof resend>["emails"]["send"]>[0],
+) {
+  if (!resend) {
+    throw new Error("RESEND_API_KEY is not set");
+  }
+  const { data, error } = await resend.emails.send(payload);
+  if (error) {
+    console.error("[email] Resend rejected send:", error.name, error.message);
+    throw new Error(error.message);
+  }
+  return data;
+}
+
 export async function sendLoginCodeEmail(to: string, code: string) {
   if (process.env.NODE_ENV === "development") {
     console.info(`[auth] login code for ${to}: ${code}`);
@@ -25,7 +39,7 @@ export async function sendLoginCodeEmail(to: string, code: string) {
   }
 
   const template = loginCodeEmail(code);
-  await resend.emails.send({
+  await sendResendEmail({
     from,
     to,
     subject: template.subject,
@@ -47,7 +61,7 @@ export async function sendNewLoginEmail(
   const ip = detail.ipAddress || "IP inconnue";
   const template = newLoginEmail(device, ip);
 
-  await resend.emails.send({
+  await sendResendEmail({
     from,
     to,
     subject: template.subject,
@@ -70,7 +84,7 @@ export async function sendContactMessageEmail(input: {
     return;
   }
   const template = contactMessageEmail(input);
-  await resend.emails.send({
+  await sendResendEmail({
     from,
     to,
     replyTo: input.contact.includes("@") ? input.contact : undefined,

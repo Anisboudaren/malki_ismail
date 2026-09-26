@@ -25,6 +25,51 @@ export async function markLessonComplete(lessonId: string, courseId: string) {
   revalidatePath("/student");
 }
 
+const AUTO_COMPLETE_PCT = 95;
+
+export async function saveLessonWatch(
+  lessonId: string,
+  courseId: string,
+  pct: number,
+  positionSec: number,
+): Promise<{ completed: boolean }> {
+  const user = await requireRole(Role.STUDENT);
+  const watchedPct = Math.max(0, Math.min(100, Math.round(pct)));
+  const position = Math.max(0, Math.round(positionSec));
+
+  const lesson = await prisma.lesson.findFirst({
+    where: {
+      id: lessonId,
+      module: { courseId, course: { enrollments: { some: { userId: user.id } } } },
+    },
+    select: { id: true },
+  });
+  if (!lesson) return { completed: false };
+
+  const existing = await prisma.lessonView.findUnique({
+    where: { userId_lessonId: { userId: user.id, lessonId } },
+    select: { watchedPct: true },
+  });
+  const best = Math.max(existing?.watchedPct ?? 0, watchedPct);
+  await prisma.lessonView.upsert({
+    where: { userId_lessonId: { userId: user.id, lessonId } },
+    create: { userId: user.id, lessonId, watchedPct: best, positionSec: position },
+    update: { watchedPct: best, positionSec: position },
+  });
+
+  if (best < AUTO_COMPLETE_PCT) return { completed: false };
+  const done = await prisma.lessonProgress.findUnique({
+    where: { userId_lessonId: { userId: user.id, lessonId } },
+    select: { id: true },
+  });
+  if (!done) {
+    await prisma.lessonProgress.create({ data: { userId: user.id, lessonId } });
+    await recalcEnrollmentProgress(user.id, courseId);
+    revalidatePath("/student");
+  }
+  return { completed: true };
+}
+
 export async function saveLessonNote(lessonId: string, body: string) {
   const user = await requireRole(Role.STUDENT);
   await prisma.lessonNote.upsert({

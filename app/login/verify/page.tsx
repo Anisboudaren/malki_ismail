@@ -15,9 +15,10 @@ const locale: Locale = "fr";
 export default function VerifyPage({
   searchParams,
 }: {
-  searchParams: { email?: string };
+  searchParams: { email?: string; next?: string };
 }) {
   const email = searchParams.email ?? "";
+  const next = searchParams.next ?? "";
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -30,7 +31,7 @@ export default function VerifyPage({
       />
       <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-ink-line bg-ink-card p-8 shadow-[0_0_80px_rgb(var(--gold)/0.06)] md:p-10">
         <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold to-transparent" />
-        <BrandLogo variant="white" height={88} priority className="h-[5.5rem] w-auto" />
+        <BrandLogo variant="white" height={32} priority className="h-8 w-auto" />
         <h1 className="mt-8 font-display text-3xl font-semibold tracking-tight">
           {t(dash.verify.title, locale)}
         </h1>
@@ -60,6 +61,7 @@ export default function VerifyPage({
           }}
         >
           <input type="hidden" name="email" value={email} />
+          {next ? <input type="hidden" name="next" value={next} /> : null}
           <label className="block">
             <span className="font-body text-xs uppercase tracking-ultrawide text-gold-muted">
               {t(dash.verify.code, locale)}
@@ -89,7 +91,7 @@ export default function VerifyPage({
           </button>
         </form>
         <Link
-          href="/login"
+          href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
           className="mt-8 inline-flex min-h-11 items-center font-body text-sm text-cream-dim transition-colors hover:text-cream"
         >
           {t(dash.verify.back, locale)}

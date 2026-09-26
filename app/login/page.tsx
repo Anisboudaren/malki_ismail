@@ -19,8 +19,10 @@ const locale: Locale = "fr";
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: { error?: string };
+  searchParams: { error?: string; next?: string };
 }) {
+  const next = searchParams.next ?? "";
+  const fromCourse = next.startsWith("/student/courses/");
   const [error, setError] = useState<string | null>(
     searchParams.error === "suspended" ? t(dash.verify.suspended, locale) : null,
   );
@@ -46,14 +48,20 @@ export default function LoginPage({
       />
       <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-ink-line bg-ink-card p-8 shadow-[0_0_80px_rgb(var(--gold)/0.06)] md:p-10">
         <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold to-transparent" />
-        <BrandLogo variant="white" height={88} priority className="h-[5.5rem] w-auto" />
+        <BrandLogo variant="white" height={32} priority className="h-8 w-auto" />
         <h1 className="mt-8 font-display text-3xl font-semibold tracking-tight">
           {t(dash.login.title, locale)}
         </h1>
         <div className="dash-gold-rule mt-4" />
-        <p className="mt-4 font-body text-sm leading-relaxed text-cream-dim">
-          {t(dash.login.body, locale)}
-        </p>
+        {fromCourse ? (
+          <p className="mt-4 rounded-2xl border border-gold/40 bg-gold/10 p-4 font-body text-sm leading-relaxed text-cream">
+            Vous avez déjà la formation : entrez l’email donné lors de l’achat. Après le code, vous arrivez directement sur vos leçons.
+          </p>
+        ) : (
+          <p className="mt-4 font-body text-sm leading-relaxed text-cream-dim">
+            {t(dash.login.body, locale)}
+          </p>
+        )}
         {error ? <p className="mt-4 font-body text-sm text-gold">{error}</p> : null}
         {blocked ? (
           <p className="mt-4 font-latin text-sm tabular-nums text-gold">{waitLabel}</p>
@@ -79,10 +87,15 @@ export default function LoginPage({
                 setError(t(dash.login.rate, locale));
                 return;
               }
+              if (result.reason === "email") {
+                setError(t(dash.login.emailFail, locale));
+                return;
+              }
               setError(t(dash.verify.invalid, locale));
             });
           }}
         >
+          {next ? <input type="hidden" name="next" value={next} /> : null}
           <label className="block">
             <span className="font-body text-xs uppercase tracking-ultrawide text-gold-muted">
               {t(dash.login.email, locale)}

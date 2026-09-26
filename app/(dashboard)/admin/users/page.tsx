@@ -7,23 +7,30 @@ import { dash } from "@/content/dashboard";
 import { t, type Locale } from "@/lib/i18n";
 import { EmptyState, PageTitle, Pager, btnGhost } from "@/app/components/dashboard/ui";
 import { ConfirmSubmit } from "@/app/components/dashboard/ConfirmSubmit";
+import { UsersFilterBar } from "@/app/components/dashboard/UsersFilterBar";
 import { deleteUser, setSuspended, setUserRole } from "@/app/actions/admin";
 import { pageArgs, pageCount, parsePage } from "@/lib/pagination";
-
-const roles: Role[] = ["ADMIN", "TEACHER", "STUDENT", "CONFIRMATRICE"];
+import {
+  USER_ROLES,
+  parseUserRole,
+  parseUserSearch,
+  parseUserStatus,
+  usersListExtra,
+  usersListWhere,
+} from "@/lib/users-filter";
 
 export default async function AdminUsers({
   searchParams,
 }: {
-  searchParams: { role?: string; page?: string };
+  searchParams: { role?: string; page?: string; q?: string; status?: string };
 }) {
   const user = await requireRole(Role.ADMIN);
   const lang = (user.locale === "ar" ? "ar" : "fr") as Locale;
-  const roleFilter = roles.includes(searchParams.role as Role)
-    ? (searchParams.role as Role)
-    : undefined;
-  const where = roleFilter ? { role: roleFilter } : undefined;
-  const extra = roleFilter ? `&role=${roleFilter}` : "";
+  const q = parseUserSearch(searchParams.q);
+  const roleFilter = parseUserRole(searchParams.role);
+  const status = parseUserStatus(searchParams.status);
+  const where = usersListWhere(q, roleFilter, status);
+  const extra = usersListExtra(q, roleFilter, status);
   const { skip, take, page } = pageArgs(parsePage(searchParams.page));
   const [total, users] = await Promise.all([
     prisma.user.count({ where }),
@@ -38,16 +45,7 @@ export default async function AdminUsers({
   return (
     <div>
       <PageTitle title={t(dash.nav.users, lang)} />
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Link href="/admin/users" className={btnGhost}>
-          Tous
-        </Link>
-        {roles.map((role) => (
-          <Link key={role} href={`/admin/users?role=${role}`} className={btnGhost}>
-            {role}
-          </Link>
-        ))}
-      </div>
+      <UsersFilterBar q={q} role={roleFilter} status={status} total={total} lang={lang} />
       {users.length === 0 ? (
         <EmptyState>{t(dash.empty.users, lang)}</EmptyState>
       ) : (
@@ -60,8 +58,13 @@ export default async function AdminUsers({
               <p className="mt-1 font-body text-xs text-cream-faint" dir="ltr">
                 {row.email}
               </p>
+              {row.whatsapp ? (
+                <p className="mt-1 font-body text-xs text-cream-faint" dir="ltr">
+                  {row.whatsapp}
+                </p>
+              ) : null}
               <p className="mt-2 font-body text-xs text-cream-dim">
-                {row.role} · {row.suspended ? "suspendu" : "actif"}
+                {t(dash.usersUi[row.role], lang)} · {row.suspended ? t(dash.usersUi.suspended, lang) : t(dash.usersUi.active, lang)}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link href={`/admin/users/${row.id}`} className={btnGhost}>
@@ -93,6 +96,7 @@ export default async function AdminUsers({
           <table className="w-full text-start font-body text-sm">
             <thead className="border-b border-ink-line text-cream-faint">
               <tr>
+                <th className="px-4 py-3 font-medium">Nom</th>
                 <th className="px-4 py-3 font-medium">Email</th>
                 <th className="px-4 py-3 font-medium">Rôle</th>
                 <th className="px-4 py-3 font-medium">Statut</th>
@@ -104,12 +108,17 @@ export default async function AdminUsers({
                 <tr key={row.id} className="border-b border-ink-line last:border-0">
                   <td className="px-4 py-3">
                     <Link href={`/admin/users/${row.id}`} className="text-cream hover:text-gold">
+                      {row.name || "—"}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Link href={`/admin/users/${row.id}`} className="text-cream-dim hover:text-gold" dir="ltr">
                       {row.email}
                     </Link>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
-                      {roles.map((role) => (
+                      {USER_ROLES.map((role) => (
                         <form key={role} action={setUserRole.bind(null, row.id, role)}>
                           <button
                             type="submit"
@@ -121,7 +130,9 @@ export default async function AdminUsers({
                       ))}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-cream-dim">{row.suspended ? "suspendu" : "actif"}</td>
+                  <td className="px-4 py-3 text-cream-dim">
+                    {row.suspended ? t(dash.usersUi.suspended, lang) : t(dash.usersUi.active, lang)}
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link href={`/admin/users/${row.id}`} className={btnGhost}>
