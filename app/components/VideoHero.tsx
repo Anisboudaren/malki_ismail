@@ -19,8 +19,8 @@ const BEAT_VARIANTS = {
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 export const heroVideo = {
-  webm: "/videos/hero.webm",
-  mp4: "/videos/hero.mp4",
+  mobile: "/videos/hero-mobile.mp4", // 406x720, ~1.1 MB
+  mp4: "/videos/hero.mp4", // 608x1080, ~2.2 MB
   poster: "/videos/hero-poster.webp",
 } as const;
 
@@ -99,7 +99,7 @@ export default function VideoHero() {
         poster={heroVideo.poster}
         aria-hidden
       >
-        <source src={heroVideo.webm} type="video/webm" />
+        <source src={heroVideo.mobile} type="video/mp4" media="(max-width: 767px)" />
         <source src={heroVideo.mp4} type="video/mp4" />
       </video>
       <div

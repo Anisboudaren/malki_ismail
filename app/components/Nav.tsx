@@ -13,6 +13,7 @@ import { dashboardHome, type AppRole } from "@/lib/dashboard-home";
 import { Close, Menu } from "./ui/Icons";
 import { ButtonLink } from "./ui/Primitives";
 import { BrandLogo } from "./BrandLogo";
+import { useViewer } from "@/lib/useViewer";
 
 export type NavAccount = {
   name: string | null;
@@ -20,7 +21,9 @@ export type NavAccount = {
   role: AppRole;
 };
 
-export default function Nav({ account = null }: { account?: NavAccount | null }) {
+export default function Nav() {
+  // Looked up in the browser so public pages can be cached for everyone.
+  const account = useViewer()?.account ?? null;
   const { t, locale } = useT();
   const { scrolled, pastHero } = useNavScrollState();
   const [open, setOpen] = useState(false);

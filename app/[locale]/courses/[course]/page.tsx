@@ -8,12 +8,9 @@ import { DEFAULT_LOCALE, LOCALE_TAG, isLocale, t, type Locale } from "@/lib/i18n
 import { getPublicTeacher, getPublicTeacherByUserId } from "@/lib/public-data";
 import { getPublicCourse, getPublicCourseRecord } from "@/lib/public-course";
 import { getSiteSettings } from "@/lib/site-settings";
-import { getAuthUser } from "@/lib/require-user";
-import { prisma } from "@/lib/prisma";
 import { categoryPath, coursePath, homePath } from "@/lib/routes";
 import CourseCurriculum from "@/app/components/course/CourseCurriculum";
-import { EnrolCta } from "@/app/components/course/EnrolCta";
-import { StickyEnrolBar } from "@/app/components/course/StickyEnrolBar";
+import { ViewerEnrolCta, ViewerStickyEnrolBar } from "@/app/components/course/ViewerEnrol";
 import { Breadcrumb } from "@/app/components/ui/Breadcrumb";
 import { Check, Star, Users } from "@/app/components/ui/Icons";
 import { PriceFigure } from "@/app/components/ui/PriceFigure";
@@ -73,10 +70,9 @@ export default async function CoursePage({ params }: { params: PageParams }) {
   if (!isLocale(params.locale)) notFound();
   const locale: Locale = params.locale;
 
-  const [course, record, sessionUser] = await Promise.all([
+  const [course, record] = await Promise.all([
     getPublicCourse(params.course),
     getPublicCourseRecord(params.course),
-    getAuthUser(),
   ]);
   if (!course) notFound();
 
@@ -86,38 +82,6 @@ export default async function CoursePage({ params }: { params: PageParams }) {
       : getPublicTeacher(),
     getPublicCategory(course.categoryId),
   ]);
-
-  let enrolled = false;
-  let pendingOrder = false;
-  let defaultWhatsapp = "";
-  if (sessionUser && record) {
-    try {
-      const [enrollment, order, profile] = await Promise.all([
-        prisma.enrollment.findUnique({
-          where: { userId_courseId: { userId: sessionUser.id, courseId: record.id } },
-          select: { id: true },
-        }),
-        prisma.order.findFirst({
-          where: {
-            userId: sessionUser.id,
-            courseId: record.id,
-            status: { in: ["PENDING", "CONTACTED", "NO_ANSWER"] },
-          },
-          select: { id: true },
-        }),
-        prisma.user.findUnique({
-          where: { id: sessionUser.id },
-          select: { whatsapp: true },
-        }),
-      ]);
-      enrolled = Boolean(enrollment);
-      pendingOrder = Boolean(order);
-      defaultWhatsapp = profile?.whatsapp ?? "";
-    } catch {
-      enrolled = false;
-      pendingOrder = false;
-    }
-  }
 
   const { price, social } = course;
   const description = course.description;
@@ -314,17 +278,13 @@ export default async function CoursePage({ params }: { params: PageParams }) {
               {t(price.note, locale)}
             </p>
 
-            <EnrolCta
+            {/* Enrolled / pending / prefill are filled in the browser for logged-in visitors */}
+            <ViewerEnrolCta
               courseId={record?.id ?? null}
-              loggedIn={Boolean(sessionUser)}
               enrolLabel={t(courseUi.enrol, locale)}
               wpHref={course.enrolHref}
               locale={locale}
-              defaultName={sessionUser?.name ?? ""}
-              defaultWhatsapp={defaultWhatsapp}
-              enrolled={enrolled}
-              pending={pendingOrder}
-              playerHref={enrolled ? `/student/courses/${course.slug}` : undefined}
+              playerHref={`/student/courses/${course.slug}`}
               courseSlug={course.slug}
             />
 
@@ -356,20 +316,16 @@ export default async function CoursePage({ params }: { params: PageParams }) {
           </div>
         </aside>
       </div>
-      {record && !pendingOrder ? (
-        <StickyEnrolBar
+      {record ? (
+        <ViewerStickyEnrolBar
+          courseId={record.id}
           targetId="inscription"
-          label={
-            enrolled
-              ? locale === "ar"
-                ? "فتح الدورة"
-                : "Accéder au cours"
-              : t(courseUi.enrol, locale)
-          }
+          enrolLabel={t(courseUi.enrol, locale)}
+          openLabel={locale === "ar" ? "فتح الدورة" : "Accéder au cours"}
           amount={price.amount}
           currency={t(price.currency, locale)}
           strikeAmount={price.strikeAmount}
-          playerHref={enrolled ? `/student/courses/${course.slug}` : undefined}
+          playerHref={`/student/courses/${course.slug}`}
         />
       ) : null}
     </main>

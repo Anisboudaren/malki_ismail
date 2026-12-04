@@ -18,6 +18,8 @@ const arabicDisplay = Noto_Kufi_Arabic({
   weight: ["400", "500", "600", "700"],
   variable: "--font-ar-display",
   display: "swap",
+  // Not preloaded: French pages never download Arabic fonts; Arabic pages fetch them on first use.
+  preload: false,
 });
 
 const arabicBody = IBM_Plex_Sans_Arabic({
@@ -25,6 +27,7 @@ const arabicBody = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "600"],
   variable: "--font-ar-body",
   display: "swap",
+  preload: false,
 });
 
 export const FONT_VARS = [

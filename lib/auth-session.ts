@@ -6,6 +6,7 @@ import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sessionCookieName } from "@/lib/auth-cookie";
 import { LOGIN_CODE_COOLDOWN_MS } from "@/lib/login-cooldown";
+import { AUTH_HINT_COOKIE } from "@/lib/auth-hint";
 
 export { sessionCookieName };
 
@@ -119,6 +120,7 @@ function setSessionCookie(sessionToken: string, expires: Date) {
     secure,
     expires,
   });
+  cookies().set(AUTH_HINT_COOKIE, "1", { sameSite: "lax", path: "/", secure, expires });
 }
 
 export function clearSessionCookie() {
@@ -129,6 +131,7 @@ export function clearSessionCookie() {
     secure: process.env.NODE_ENV === "production",
     expires: new Date(0),
   });
+  cookies().set(AUTH_HINT_COOKIE, "", { path: "/", expires: new Date(0) });
 }
 
 export async function establishExclusiveSession(userId: string) {

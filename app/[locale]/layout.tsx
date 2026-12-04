@@ -7,7 +7,6 @@ import { DocumentLocale } from "../components/DocumentLocale";
 import { TrackingPixels } from "../components/TrackingPixels";
 import { LocaleProvider } from "@/lib/LocaleProvider";
 import { getSiteSettings } from "@/lib/site-settings";
-import { getNavUser } from "@/lib/require-user";
 import { LOGO_FAVICON } from "@/app/components/BrandLogo";
 import {
   DEFAULT_LOCALE,
@@ -79,14 +78,13 @@ export default async function LocaleLayout({
   params: { locale: string };
 }) {
   const locale = isLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
-  const account = await getNavUser();
 
   return (
     <LocaleProvider locale={locale}>
       <DocumentLocale locale={locale} />
       <TrackingPixels />
       <div lang={locale} dir={dirFor(locale)}>
-        <Nav account={account} />
+        <Nav />
         {children}
         <Footer />
       </div>
